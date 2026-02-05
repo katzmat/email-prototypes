@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototype 3: Decision Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #F7F7F8;
+  --bg-tertiary: #EDEDF0;
+  --bg-hover: #F0F0F2;
+  --text-primary: #1A1A1E;
+  --text-secondary: #6B6B76;
+  --text-tertiary: #9D9DA8;
+  --text-inverse: #FFFFFF;
+  --border-light: #E5E5EA;
+  --border-medium: #D1D1D6;
+  --border-heavy: #B0B0B8;
+  --badge-bg: #3A3A3F;
+  --badge-text: #FFFFFF;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 2px 8px rgba(0,0,0,0.06);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,0.08);
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Header ── */
+.header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  z-index: 100;
+  box-shadow: var(--shadow-sm);
+}
+
+.header-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.progress-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.progress-text span {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.progress-bar-track {
+  width: 200px;
+  height: 4px;
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: var(--badge-bg);
+  border-radius: var(--radius-full);
+  transition: width 350ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── Board ── */
+.board {
+  position: fixed;
+  top: 60px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+  padding: 16px;
+  overflow: hidden;
+}
+
+/* ── Column ── */
+.column {
+  background: var(--bg-secondary);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.column-header {
+  padding: 16px 16px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.column-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.column-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  font-size: 12px;
+  font-weight: 600;
+  transition: transform 200ms ease;
+}
+
+.column-count.bump {
+  transform: scale(1.2);
+}
+
+.column-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+}
+
+.column-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.column-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.column-body::-webkit-scrollbar-thumb {
+  background: var(--border-medium);
+  border-radius: var(--radius-full);
+}
+
+.column-body.drag-over {
+  background: var(--bg-hover);
+  outline: 2px dashed var(--border-heavy);
+  outline-offset: -4px;
+  border-radius: var(--radius-md);
+  transition: background 150ms ease, outline 150ms ease;
+}
+
+/* ── Drop Indicator ── */
+.drop-indicator {
+  height: 3px;
+  background: var(--border-heavy);
+  border-radius: var(--radius-full);
+  margin: -2px 4px;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+  flex-shrink: 0;
+}
+
+/* ── Card ── */
+.card {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  cursor: grab;
+  user-select: none;
+  transition: box-shadow 200ms ease, transform 200ms ease, opacity 250ms ease;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+.card:active {
+  cursor: grabbing;
+}
+
+.card.dragging {
+  opacity: 0.5;
+  transform: rotate(1deg) scale(1.02);
+  box-shadow: var(--shadow-lg);
+  z-index: 999;
+}
+
+.card.card-moving {
+  animation: cardMoveOut 300ms ease forwards;
+}
+
+@keyframes cardMoveOut {
+  0% { opacity: 1; transform: scale(1); max-height: 200px; margin-bottom: 8px; }
+  50% { opacity: 0; transform: scale(0.95); }
+  100% { opacity: 0; transform: scale(0.9); max-height: 0; margin-bottom: 0; padding: 0 14px; border-width: 0; }
+}
+
+.card.card-moving-in {
+  animation: cardMoveIn 300ms ease forwards;
+}
+
+@keyframes cardMoveIn {
+  0% { opacity: 0; transform: scale(0.95) translateY(-8px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.column-handled .card {
+  opacity: 0.6;
+}
+
+.column-handled .card:hover {
+  opacity: 0.85;
+}
+
+.card-top-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.drag-handle {
+  color: var(--text-tertiary);
+  font-size: 12px;
+  cursor: grab;
+  flex-shrink: 0;
+  line-height: 1;
+  opacity: 0.5;
+  transition: opacity 150ms ease;
+}
+
+.card:hover .drag-handle {
+  opacity: 1;
+}
+
+.card-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-sm);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tag-family {
+  background: #EDEDF0;
+  color: #4A4A52;
+}
+
+.tag-personal {
+  background: #E8E8EC;
+  color: #55555E;
+}
+
+.tag-reading {
+  background: #E2E2E7;
+  color: #505058;
+}
+
+.tag-logistics {
+  background: #DDDDE2;
+  color: #606068;
+}
+
+.tag-priority {
+  font-size: 9px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  margin-left: 2px;
+}
+
+.card-check {
+  margin-left: auto;
+  color: var(--text-tertiary);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.card-subject {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+  margin-bottom: 4px;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.card-subject:hover {
+  color: #3A3A3F;
+}
+
+.card-summary {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-meta {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  font-weight: 400;
+}
+
+.card-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-medium);
+  background: var(--bg-primary);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 150ms ease;
+  font-family: var(--font-sans);
+}
+
+.card-action:hover {
+  background: var(--bg-tertiary);
+  border-color: var(--border-heavy);
+}
+
+/* ── Card Expanded Detail ── */
+.card-detail {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 250ms ease, opacity 250ms ease, margin-top 250ms ease;
+  opacity: 0;
+  margin-top: 0;
+}
+
+.card.expanded .card-detail {
+  max-height: 200px;
+  opacity: 1;
+  margin-top: 10px;
+}
+
+.card.expanded .card-summary {
+  -webkit-line-clamp: unset;
+}
+
+.card-detail-inner {
+  padding: 10px 12px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-light);
+}
+
+.card-detail-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-tertiary);
+  margin-bottom: 4px;
+}
+
+.card-detail-text {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* ── Noise Group ── */
+.noise-group {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: box-shadow 200ms ease;
+  flex-shrink: 0;
+}
+
+.noise-group:hover {
+  box-shadow: var(--shadow-sm);
+}
+
+.noise-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.noise-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.noise-title span {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.noise-chevron {
+  color: var(--text-tertiary);
+  font-size: 12px;
+  transition: transform 200ms ease;
+}
+
+.noise-group.expanded .noise-chevron {
+  transform: rotate(180deg);
+}
+
+.noise-pills {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 300ms ease, opacity 250ms ease, margin-top 250ms ease;
+  opacity: 0;
+  margin-top: 0;
+}
+
+.noise-group.expanded .noise-pills {
+  max-height: 120px;
+  opacity: 1;
+  margin-top: 10px;
+}
+
+.noise-pills-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.noise-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  background: var(--bg-tertiary);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.noise-pill-count {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* ── Shipping badge ── */
+.card-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-left: auto;
+}
+
+.card-status-badge::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--border-heavy);
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-title">Tuesday, Feb 3 — Email Triage</div>
+  <div class="header-right">
+    <div class="progress-text"><span id="handled-count">84</span> of <span id="total-count">100</span> handled</div>
+    <div class="progress-bar-track">
+      <div class="progress-bar-fill" id="progress-fill" style="width: 84%"></div>
+    </div>
+  </div>
+</header>
+
+<!-- Board -->
+<div class="board">
+
+  <!-- Column 1: Act Now -->
+  <div class="column" data-column="act-now">
+    <div class="column-header">
+      <div class="column-title">Act Now</div>
+      <div class="column-count" id="count-act-now">3</div>
+    </div>
+    <div class="column-body" id="body-act-now">
+
+      <!-- Card 1 -->
+      <div class="card" draggable="true" data-card-id="1">
+        <div class="card-top-row">
+          <span class="drag-handle">&#x2807;</span>
+          <span class="card-tag tag-family">Family</span>
+        </div>
+        <div class="card-subject">Anne Mentioned You on Summer Camp Plans</div>
+        <div class="card-summary">Reply needed — pickup/dropoff coordination for Camp Gallahue Session 2</div>
+        <div class="card-detail">
+          <div class="card-detail-inner">
+            <div class="card-detail-label">Life Context</div>
+            <div class="card-detail-text">Co-parent Anne. Shared custody via Trello 'Kids Stuff'. Jennie &rarr; Camp Gallahue June 15-26.</div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span class="card-meta">Trello &middot; 9:45 AM</span>
+          <button class="card-action" data-action="move">&#8617; Reply</button>
+        </div>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="card" draggable="true" data-card-id="2">
+        <div class="card-top-row">
+          <span class="drag-handle">&#x2807;</span>
+          <span class="card-tag tag-family">Family</span>
+        </div>
+        <div class="card-subject">ISI ManageBac: Kinder News 2/2</div>
+        <div class="card-summary">Claudia Rodriguez — outdoor activities, weather clothing needed, conferences next week</div>
+        <div class="card-detail">
+          <div class="card-detail-inner">
+            <div class="card-detail-label">Life Context</div>
+            <div class="card-detail-text">Son Theo (6, ISI kindergarten). Amazon waterproof gear arriving Feb 5-6.</div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span class="card-meta">ManageBac &middot; 7:00 AM</span>
+          <button class="card-action" data-action="move">&#10003; Check gear</button>
+        </div>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="card" draggable="true" data-card-id="3">
+        <div class="card-top-row">
+          <span class="drag-handle">&#x2807;</span>
+          <span class="card-tag tag-family">Family</span>
+        </div>
+        <div class="card-subject">Girl Scout Summer Camp Confirmed</div>
+        <div class="card-summary">Camp Gallahue Session 2, June 15-26. Balance $550 due May 1.</div>
+        <div class="card-detail">
+          <div class="card-detail-inner">
+            <div class="card-detail-label">Life Context</div>
+            <div class="card-detail-text">Daughter Jennie (8, Troop 3728). Summer planning thread on Trello with co-parent.</div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span class="card-meta">Girl Scouts &middot; 9:22 AM</span>
+          <button class="card-action" data-action="move">&#128204; Note deadlines</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Column 2: Review Later -->
+  <div class="column" data-column="review-later">
+    <div class="column-header">
+      <div class="column-title">Review Later</div>
+      <div class="column-count" id="count-review-later">10</div>
+    </div>
+    <div class="column-body" id="body-review-later">
+
+      <!-- Card 4 -->
+      <div class="card" draggable="true" data-card-id="4">
+        <div class="card-top-row">
+          <span class="drag-handle">&#x2807;</span>
+          <span class="card-tag tag-family">Family</span>
+        </div>
+        <div class="card-subject">Piper's Pediatrician Appointment</div>
+        <div class="card-summary">10:30 AM with Dr. McKeever — Completed</div>
+        <div class="card-detail">
+          <div class="card-detail-inner">
+            <div class="card-detail-label">Life Context</div>
+            <div class="card-detail-text">Daughter Piper (~12mo). Sleep issues being researched.</div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span class="card-meta">Guardian Pediatrics &middot; 8:15 AM</span>
+        </div>
+      </div>
+
+      <!-- Card 5 -->
+      <div class="card" draggable="true" data-card-id="5">
+        <div class="card-top-row">
+          <span class="drag-handle">&#x2807;</span>
+          <span class="card-tag tag-family">Family</span>
+        </div>
+        <div class="card-subject">Piper's Daily Report — Feb 3</div>
+        <div class="card-summary">Pathfinders — 6h 47m, 2 naps (1h 29m), supplies needed</div>
+        <div class="card-detail">
+          <div class="card-detail-inner">
+            <div class="card-detail-label">Life Context</div>
+            <div class="card-detail-text">Daycare sleep data relevant to sleep consulting research.</div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span class="card-meta">Day Early Learning &middot; 4:30 PM</span>
+        </div>
+      </div>
+
+      <!-- Card 6 -->
+      <div class="card" draggable="true" data-card-id="6">
+        <div class="card-top-row">
+          <span class="drag-handle">&#x2807;</span>
+          <span class="card-tag tag-family">Family</span>
+        </div>
+        <div class="card-subject">Brownie Meeting Recap</div>
+        <div class="card-summary">Troop 3728 at CFI School 27 — Fair Play badge, cookie season starts Feb 15</div>
+        <div class="card-detail">
+          <div class="card-detail-inner">
+            <div class="card-detail-label">Life Context</div>
+            <div class="card-detail-text">Jennie's troop. Leader: Christie Davis.</div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span class="card-meta">Troop 3728 &middot; 3:15 PM</span>
+        </div>
+      </div>
+
+      <!-- Card 7 -->
+      <div class="card" draggable="true" data-card-id="7">
+        <div class="card-top-row">
+          <span class="drag-handle">&#x2807;</span>
+          <span class="card-tag tag-family">Family</span>
+        </div>
+        <div class="card-subject">Seesaw: New Posts from Theo's Class</div>
+        <div class="card-summary">1 new post in Theo's journal</div>
+        <div class="card-footer">
+          <span class="card-meta">Seesaw &middot; 2:45 PM</span>
+        </div>
+      </div>
+
+      <!-- Card 8 -->
+      <div class="card" draggable="true" data-card-id="8">
+        <div class="card-top-row">
+          <span class="drag-handle">&#x2807;</span>
+          <span class="card-tag tag-personal">Personal</span>
+        </div>
+        <div class="card-subject">The Moth Tickets — SF StorySlam</div>
+        <div class="card-summary">Love Wins 2026 — 4 tickets confirmed, Mar 15, The Chapel SF</div>
+        <div class="card-detail">
+          <div class="card-detail-inner">
+            <div class="card-detail-label">Life Context</div>
+            <div class="card-detail-text">Family event. Spouse travels to DC Mar 11-14 — plan around solo parenting week.</div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span class="card-meta">The Moth &middot; 10:01 AM</span>
+        </div>
+      </div>
+
+      <!-- Card 9 -->
+      <div class="card" draggable="true" data-card-id="9">
+        <div class="card-top-row">
+          <span class="drag-handle">&#x2807;</span>
+          <span class="card-tag tag-reading">Reading</span>
+          <span class="tag-priority">&middot; HIGH</span>
+        </div>
+        <div class="card-subject">"We Trained AI on a Board Game"</div>
+        <div class="card-summary">Every — AI training using game mechanics</div>
+        <div class="card-footer">
+          <span class="card-meta">Every &middot; 6:00 AM</span>
+        </div>
+      </div>
+
+      <!-- Card 10 -->
+      <div class="card" draggable="true" data-card-id="10">
+        <div class="card-top-row">
+          <span class="drag-handle">&#x2807;</span>
+          <span class="card-tag tag-reading">Reading</span>
+          <span class="tag-priority">&middot; HIGH</span>
+        </div>
+        <div class="card-subject">"How to Build AI Product Sense"</div>
+        <div class="card-summary">Lenny's — Frameworks for AI product intuition</div>
+        <div class="card-footer">
+          <span class="card-meta">Lenny's Newsletter &middot; 8:00 AM</span>
+        </div>
+      </div>
+
+      <!-- Card 11 -->
+      <div class="card" draggable="true" data-card-id="11">
+        <div class="card-top-row">
+          <span class="drag-handle">&#x2807;</span>
+          <span class="card-tag tag-reading">Reading</span>
+          <span class="tag-priority">&middot; HIGH</span>
+        </div>
+        <div class="card-subject">"Seeing Is No Longer Believing"</div>
+        <div class="card-summary">Life With Machines — AI media trust</div>
+        <div class="card-footer">
+          <span class="card-meta">Life With Machines &middot; 6:30 AM</span>
+        </div>
+      </div>
+
+      <!-- Card 12 -->
+      <div class="card" draggable="true" data-card-id="12">
+        <div class="card-top-row">
+          <span class="drag-handle">&#x2807;</span>
+          <span class="card-tag tag-reading">Reading</span>
+          <span class="tag-priority">&middot; MEDIUM</span>
+        </div>
+        <div class="card-subject">"How a New AI Tool Fixed My Spotify Problem"</div>
+        <div class="card-summary">Platformer — Casey Newton AI tool review</div>
+        <div class="card-footer">
+          <span class="card-meta">Platformer &middot; 7:00 AM</span>
+        </div>
+      </div>
+
+      <!-- Card 13 -->
+      <div class="card" draggable="true" data-card-id="13">
+        <div class="card-top-row">
+          <span class="drag-handle">&#x2807;</span>
+          <span class="card-tag tag-reading">Reading</span>
+          <span class="tag-priority">&middot; MEDIUM</span>
+        </div>
+        <div class="card-subject">"Investing in Phylo"</div>
+        <div class="card-summary">a16z — VC thesis on computational biology</div>
+        <div class="card-footer">
+          <span class="card-meta">a16z &middot; 9:00 AM</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Column 3: Already Handled -->
+  <div class="column column-handled" data-column="already-handled">
+    <div class="column-header">
+      <div class="column-title">Already Handled</div>
+      <div class="column-count" id="count-already-handled">4</div>
+    </div>
+    <div class="column-body" id="body-already-handled">
+
+      <!-- Card 14 -->
+      <div class="card" draggable="true" data-card-id="14">
+        <div class="card-top-row">
+          <span class="drag-handle">&#x2807;</span>
+          <span class="card-tag tag-logistics">Logistics</span>
+          <span class="card-check">&#10003;</span>
+        </div>
+        <div class="card-subject">Instacart: Meijer Order Delivered</div>
+        <div class="card-summary">23 items, $127.43 — Instacart+ member</div>
+        <div class="card-footer">
+          <span class="card-meta">Instacart &middot; 11:30 AM</span>
+        </div>
+      </div>
+
+      <!-- Card 15 -->
+      <div class="card" draggable="true" data-card-id="15">
+        <div class="card-top-row">
+          <span class="drag-handle">&#x2807;</span>
+          <span class="card-tag tag-logistics">Logistics</span>
+          <span class="card-check">&#10003;</span>
+        </div>
+        <div class="card-subject">DoorDash: Papa Johns</div>
+        <div class="card-summary">Delivered by Eric — DashPass saved $4.99</div>
+        <div class="card-footer">
+          <span class="card-meta">DoorDash &middot; 12:15 PM</span>
+        </div>
+      </div>
+
+      <!-- Card 16 -->
+      <div class="card" draggable="true" data-card-id="16">
+        <div class="card-top-row">
+          <span class="drag-handle">&#x2807;</span>
+          <span class="card-tag tag-logistics">Logistics</span>
+          <span class="card-check">&#10003;</span>
+        </div>
+        <div class="card-subject">DoorDash: Flower Child</div>
+        <div class="card-summary">Delivered by Jason — DashPass saved $4.99</div>
+        <div class="card-footer">
+          <span class="card-meta">DoorDash &middot; 12:45 PM</span>
+        </div>
+      </div>
+
+      <!-- Card 17 -->
+      <div class="card" draggable="true" data-card-id="17">
+        <div class="card-top-row">
+          <span class="drag-handle">&#x2807;</span>
+          <span class="card-tag tag-logistics">Logistics</span>
+          <span class="card-status-badge">Shipping</span>
+        </div>
+        <div class="card-subject">Amazon: Kids Waterproof Gear</div>
+        <div class="card-summary">N'Ice Caps boots &amp; mittens — arriving Feb 5-6</div>
+        <div class="card-footer">
+          <span class="card-meta">Amazon &middot; 1:00 PM</span>
+        </div>
+      </div>
+
+      <!-- Noise Group -->
+      <div class="noise-group" id="noise-group">
+        <div class="noise-header">
+          <div class="noise-title">Auto-archived &middot; <span>72 emails</span></div>
+          <span class="noise-chevron">&#9660;</span>
+        </div>
+        <div class="noise-pills">
+          <div class="noise-pills-inner">
+            <span class="noise-pill">Political <span class="noise-pill-count">8</span></span>
+            <span class="noise-pill">Retail <span class="noise-pill-count">24</span></span>
+            <span class="noise-pill">Streaming <span class="noise-pill-count">6</span></span>
+            <span class="noise-pill">Newsletters <span class="noise-pill-count">18</span></span>
+            <span class="noise-pill">Courses <span class="noise-pill-count">8</span></span>
+            <span class="noise-pill">Apps <span class="noise-pill-count">8</span></span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ── State ──
+  let draggedCard = null;
+  let dropIndicator = null;
+  const BASE_HANDLED = 80; // 80 "invisible" handled emails (noise 72 + 8 buffer) — visible cards on top
+
+  // ── Helpers ──
+  function getColumnBody(columnName) {
+    return document.getElementById('body-' + columnName);
+  }
+
+  function getCardsInColumn(columnBody) {
+    return Array.from(columnBody.querySelectorAll('.card'));
+  }
+
+  function getAllCards() {
+    return document.querySelectorAll('.card');
+  }
+
+  // ── Update Counts ──
+  function updateCounts() {
+    const columns = ['act-now', 'review-later', 'already-handled'];
+    let handledCardCount = 0;
+    let totalVisibleCards = 0;
+
+    columns.forEach(col => {
+      const body = getColumnBody(col);
+      const cards = getCardsInColumn(body);
+      const countEl = document.getElementById('count-' + col);
+
+      countEl.textContent = cards.length;
+
+      // Bump animation
+      countEl.classList.add('bump');
+      setTimeout(() => countEl.classList.remove('bump'), 200);
+
+      totalVisibleCards += cards.length;
+
+      if (col === 'already-handled') {
+        handledCardCount = cards.length;
+      }
+    });
+
+    // Progress: base handled + visible handled cards out of base + total visible cards
+    const totalEmails = BASE_HANDLED + totalVisibleCards;
+    const handledEmails = BASE_HANDLED + handledCardCount;
+
+    document.getElementById('handled-count').textContent = handledEmails;
+    document.getElementById('total-count').textContent = totalEmails;
+
+    const pct = Math.round((handledEmails / totalEmails) * 100);
+    document.getElementById('progress-fill').style.width = pct + '%';
+  }
+
+  // ── Drop Indicator ──
+  function createDropIndicator() {
+    const el = document.createElement('div');
+    el.className = 'drop-indicator';
+    return el;
+  }
+
+  function removeDropIndicator() {
+    if (dropIndicator && dropIndicator.parentNode) {
+      dropIndicator.parentNode.removeChild(dropIndicator);
+    }
+    dropIndicator = null;
+  }
+
+  function positionDropIndicator(columnBody, mouseY) {
+    removeDropIndicator();
+    dropIndicator = createDropIndicator();
+
+    const cards = getCardsInColumn(columnBody);
+    let insertBefore = null;
+
+    for (let i = 0; i < cards.length; i++) {
+      const card = cards[i];
+      if (card === draggedCard) continue;
+      const rect = card.getBoundingClientRect();
+      const midY = rect.top + rect.height / 2;
+      if (mouseY < midY) {
+        insertBefore = card;
+        break;
+      }
+    }
+
+    if (insertBefore) {
+      columnBody.insertBefore(dropIndicator, insertBefore);
+    } else {
+      // Insert before noise group if in already-handled column, otherwise append
+      const noiseGroup = columnBody.querySelector('.noise-group');
+      if (noiseGroup) {
+        columnBody.insertBefore(dropIndicator, noiseGroup);
+      } else {
+        columnBody.appendChild(dropIndicator);
+      }
+    }
+  }
+
+  // ── Drag and Drop ──
+  function initDragAndDrop() {
+    const columnBodies = document.querySelectorAll('.column-body');
+
+    // Delegate dragstart on cards
+    document.addEventListener('dragstart', function(e) {
+      const card = e.target.closest('.card');
+      if (!card) return;
+
+      draggedCard = card;
+      card.classList.add('dragging');
+
+      // Set drag image
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', card.dataset.cardId);
+
+      // Delay opacity change so ghost image captures full card
+      requestAnimationFrame(() => {
+        card.style.opacity = '0.5';
+      });
+    });
+
+    document.addEventListener('dragend', function(e) {
+      const card = e.target.closest('.card');
+      if (!card) return;
+
+      card.classList.remove('dragging');
+      card.style.opacity = '';
+
+      // Cleanup all drag-over states
+      columnBodies.forEach(body => body.classList.remove('drag-over'));
+      removeDropIndicator();
+      draggedCard = null;
+    });
+
+    columnBodies.forEach(body => {
+      body.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+
+        if (!draggedCard) return;
+
+        this.classList.add('drag-over');
+        positionDropIndicator(this, e.clientY);
+      });
+
+      body.addEventListener('dragleave', function(e) {
+        // Only remove if leaving the column body itself
+        const rect = this.getBoundingClientRect();
+        const x = e.clientX;
+        const y = e.clientY;
+        if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+          this.classList.remove('drag-over');
+          removeDropIndicator();
+        }
+      });
+
+      body.addEventListener('drop', function(e) {
+        e.preventDefault();
+        this.classList.remove('drag-over');
+
+        if (!draggedCard) return;
+
+        // Find insert position
+        const cards = getCardsInColumn(this);
+        let insertBefore = null;
+
+        for (let i = 0; i < cards.length; i++) {
+          const card = cards[i];
+          if (card === draggedCard) continue;
+          const rect = card.getBoundingClientRect();
+          const midY = rect.top + rect.height / 2;
+          if (e.clientY < midY) {
+            insertBefore = card;
+            break;
+          }
+        }
+
+        removeDropIndicator();
+
+        if (insertBefore) {
+          this.insertBefore(draggedCard, insertBefore);
+        } else {
+          const noiseGroup = this.querySelector('.noise-group');
+          if (noiseGroup) {
+            this.insertBefore(draggedCard, noiseGroup);
+          } else {
+            this.appendChild(draggedCard);
+          }
+        }
+
+        // Add move-in animation
+        draggedCard.classList.add('card-moving-in');
+        setTimeout(() => {
+          if (draggedCard) draggedCard.classList.remove('card-moving-in');
+        }, 300);
+
+        updateCounts();
+      });
+    });
+  }
+
+  // ── Card Expand (click subject) ──
+  function initCardExpand() {
+    document.addEventListener('click', function(e) {
+      const subject = e.target.closest('.card-subject');
+      if (!subject) return;
+
+      const card = subject.closest('.card');
+      if (!card) return;
+
+      // Only expand if the card has a detail section
+      const detail = card.querySelector('.card-detail');
+      if (!detail) return;
+
+      card.classList.toggle('expanded');
+    });
+  }
+
+  // ── Quick Action Buttons ──
+  function initQuickActions() {
+    document.addEventListener('click', function(e) {
+      const btn = e.target.closest('.card-action[data-action="move"]');
+      if (!btn) return;
+
+      e.stopPropagation();
+      const card = btn.closest('.card');
+      if (!card) return;
+
+      const handledBody = getColumnBody('already-handled');
+      const noiseGroup = handledBody.querySelector('.noise-group');
+
+      // Animate out
+      card.classList.add('card-moving');
+
+      setTimeout(() => {
+        card.classList.remove('card-moving');
+
+        // Move to handled column
+        if (noiseGroup) {
+          handledBody.insertBefore(card, noiseGroup);
+        } else {
+          handledBody.appendChild(card);
+        }
+
+        // Animate in
+        card.classList.add('card-moving-in');
+        setTimeout(() => card.classList.remove('card-moving-in'), 300);
+
+        updateCounts();
+
+        // Scroll handled column to show the card
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 300);
+    });
+  }
+
+  // ── Noise Group Expand ──
+  function initNoiseGroup() {
+    const noiseGroup = document.getElementById('noise-group');
+    if (!noiseGroup) return;
+
+    noiseGroup.addEventListener('click', function() {
+      this.classList.toggle('expanded');
+    });
+  }
+
+  // ── Init ──
+  initDragAndDrop();
+  initCardExpand();
+  initQuickActions();
+  initNoiseGroup();
+  updateCounts();
+
+})();
+</script>
+
+</body>
+</html>

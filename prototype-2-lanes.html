@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototype 2: Life Lanes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #F7F7F8;
+  --bg-tertiary: #EDEDF0;
+  --bg-hover: #F0F0F2;
+  --text-primary: #1A1A1E;
+  --text-secondary: #6B6B76;
+  --text-tertiary: #9D9DA8;
+  --text-inverse: #FFFFFF;
+  --border-light: #E5E5EA;
+  --border-medium: #D1D1D6;
+  --border-heavy: #B0B0B8;
+  --badge-bg: #3A3A3F;
+  --badge-text: #FFFFFF;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 2px 8px rgba(0,0,0,0.06);
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  padding: 32px 16px 64px;
+}
+
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+/* ---- Header ---- */
+.header {
+  margin-bottom: 24px;
+}
+
+.header-date {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+}
+
+.header-stats {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-tertiary);
+  font-weight: 400;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.header-stats .dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+/* ---- Lanes Container ---- */
+.lanes {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* ---- Lane ---- */
+.lane {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 250ms ease, border-color 250ms ease;
+  overflow: hidden;
+}
+
+.lane:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-medium);
+}
+
+.lane:focus-within {
+  border-color: var(--border-medium);
+  box-shadow: var(--shadow-md), 0 0 0 2px rgba(0,0,0,0.05);
+}
+
+/* Muted lane (auto-archived) */
+.lane--muted {
+  opacity: 0.7;
+  border-style: dashed;
+  border-color: var(--border-medium);
+}
+
+.lane--muted:hover {
+  opacity: 0.85;
+}
+
+/* ---- Lane Header ---- */
+.lane-header {
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+  cursor: pointer;
+  user-select: none;
+  gap: 10px;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  outline: none;
+  transition: background 150ms ease;
+  border-radius: var(--radius-lg);
+}
+
+.lane-header:hover {
+  background: var(--bg-hover);
+}
+
+.lane-header:focus-visible {
+  background: var(--bg-hover);
+  box-shadow: inset 0 0 0 2px var(--border-heavy);
+}
+
+.lane-icon {
+  font-size: 16px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.lane-title {
+  font-size: 14px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.lane-spacer {
+  flex: 1;
+}
+
+.lane-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--radius-full);
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.lane--muted .lane-count {
+  background: var(--text-tertiary);
+}
+
+.lane-chevron {
+  font-size: 14px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+  transition: transform 250ms ease;
+  width: 20px;
+  text-align: center;
+  line-height: 1;
+}
+
+.lane.is-expanded .lane-chevron {
+  transform: rotate(180deg);
+}
+
+/* ---- Lane Body ---- */
+.lane-body {
+  padding: 0 16px;
+  overflow: hidden;
+  transition: max-height 350ms ease, opacity 250ms ease;
+  max-height: 0;
+  opacity: 0;
+}
+
+.lane.is-expanded .lane-body {
+  opacity: 1;
+}
+
+.lane-body-inner {
+  padding-bottom: 14px;
+}
+
+/* ---- Hero Card (collapsed view) ---- */
+.hero-card {
+  display: flex;
+  align-items: flex-start;
+  padding: 0 16px 14px;
+  padding-left: 50px;
+  gap: 8px;
+  transition: opacity 200ms ease, max-height 250ms ease;
+}
+
+.lane.is-expanded .hero-card {
+  opacity: 0;
+  max-height: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hero-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.hero-subject {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-summary {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-more {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 2px 0;
+  transition: color 150ms ease;
+  background: none;
+  border: none;
+  font-family: var(--font-sans);
+}
+
+.hero-more:hover {
+  color: var(--text-secondary);
+}
+
+/* ---- Expanded Cards ---- */
+.expanded-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.expanded-card {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  border-left: 3px solid var(--border-medium);
+  transition: background 150ms ease;
+}
+
+.expanded-card:hover {
+  background: var(--bg-tertiary);
+}
+
+.expanded-card--urgent {
+  border-left-color: var(--text-primary);
+}
+
+.expanded-card--action {
+  border-left-color: var(--badge-bg);
+}
+
+.expanded-card--info {
+  border-left-color: var(--border-heavy);
+}
+
+.expanded-card--done {
+  border-left-color: var(--text-tertiary);
+}
+
+.card-top-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.card-subject {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  flex: 1;
+  min-width: 0;
+}
+
+.card-source {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+  font-weight: 400;
+}
+
+.card-detail {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.card-context {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 6px;
+  padding: 6px 8px;
+  background: var(--bg-primary);
+  border-radius: var(--radius-sm);
+  line-height: 1.45;
+  font-style: italic;
+}
+
+.card-tag {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--badge-bg);
+  color: var(--badge-text);
+}
+
+.card-tag--done {
+  background: var(--text-tertiary);
+}
+
+.card-tag--info {
+  background: var(--border-heavy);
+  color: var(--text-primary);
+}
+
+.card-status-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+  font-weight: 500;
+}
+
+/* ---- Noise Lane (Auto-archived) Pills ---- */
+.noise-hero {
+  padding: 0 16px 14px;
+  padding-left: 50px;
+  transition: opacity 200ms ease, max-height 250ms ease;
+}
+
+.lane.is-expanded .noise-hero {
+  opacity: 0;
+  max-height: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--bg-tertiary);
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background 150ms ease, border-color 150ms ease;
+  font-family: var(--font-sans);
+}
+
+.pill:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-medium);
+}
+
+.pill.is-active {
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  border-color: var(--badge-bg);
+}
+
+/* Noise expanded */
+.noise-expanded {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.noise-category {
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+
+.noise-category-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  font-family: var(--font-sans);
+  transition: background 150ms ease;
+}
+
+.noise-category-header:hover {
+  background: var(--bg-tertiary);
+}
+
+.noise-category-count {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  font-weight: 400;
+}
+
+.noise-category-chevron {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  transition: transform 200ms ease;
+}
+
+.noise-category.is-open .noise-category-chevron {
+  transform: rotate(180deg);
+}
+
+.noise-senders {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 250ms ease;
+}
+
+.noise-senders-inner {
+  padding: 0 14px 10px 14px;
+}
+
+.noise-sender {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  padding: 2px 0;
+}
+
+/* ---- Relevance badges ---- */
+.relevance {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.relevance--high {
+  background: var(--text-primary);
+  color: var(--text-inverse);
+}
+
+.relevance--medium {
+  background: var(--border-heavy);
+  color: var(--text-primary);
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 600px) {
+  body {
+    padding: 20px 12px 48px;
+  }
+
+  .header-date {
+    font-size: 24px;
+  }
+
+  .lane-header {
+    padding: 12px 12px;
+  }
+
+  .hero-card {
+    padding-left: 44px;
+    padding-right: 12px;
+  }
+
+  .noise-hero {
+    padding-left: 44px;
+    padding-right: 12px;
+  }
+
+  .lane-body {
+    padding: 0 12px;
+  }
+
+  .hero-card {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .hero-more {
+    align-self: flex-start;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <header class="header">
+    <h1 class="header-date">Tuesday, Feb 3</h1>
+    <div class="header-stats">
+      <span>100 emails</span>
+      <span class="dot"></span>
+      <span>6 actionable</span>
+      <span class="dot"></span>
+      <span>72 auto-archived</span>
+    </div>
+  </header>
+
+  <!-- Lanes -->
+  <div class="lanes">
+
+    <!-- Lane 1: Needs Your Attention -->
+    <div class="lane" data-lane="attention">
+      <button class="lane-header" aria-expanded="false" aria-controls="lane-attention-body" tabindex="0">
+        <span class="lane-icon">&#x25C9;</span>
+        <span class="lane-title">Needs Your Attention</span>
+        <span class="lane-spacer"></span>
+        <span class="lane-count">4</span>
+        <span class="lane-chevron">&#x2304;</span>
+      </button>
+      <div class="hero-card">
+        <div class="hero-content">
+          <div class="hero-subject">Anne Mentioned You on Summer Camp Plans</div>
+          <div class="hero-summary">Reply needed &mdash; pickup/dropoff coordination for Camp Gallahue Session 2</div>
+        </div>
+        <button class="hero-more" data-expand="attention">+3 more &rarr;</button>
+      </div>
+      <div class="lane-body" id="lane-attention-body">
+        <div class="lane-body-inner">
+          <div class="expanded-cards">
+            <!-- Card 1 -->
+            <div class="expanded-card expanded-card--urgent">
+              <div class="card-top-row">
+                <span class="card-subject">Anne Mentioned You on Summer Camp Plans</span>
+                <span class="card-source">Trello &middot; 9:45 AM</span>
+              </div>
+              <div class="card-detail">Comment on 'Kids Stuff' board &mdash; packing list, health forms, pickup/dropoff schedule</div>
+              <div class="card-context">Co-parent Anne. Shared custody. Jennie (8) &rarr; Camp Gallahue June 15-26.</div>
+              <span class="card-tag">Reply needed</span>
+            </div>
+            <!-- Card 2 -->
+            <div class="expanded-card expanded-card--action">
+              <div class="card-top-row">
+                <span class="card-subject">ISI ManageBac: Kinder News 2/2</span>
+                <span class="card-source">ManageBac &middot; 7:00 AM</span>
+              </div>
+              <div class="card-detail">Claudia Rodriguez &mdash; outdoor activities, weather-appropriate clothing needed, conference sign-ups next week</div>
+              <div class="card-context">Son Theo (6, ISI kindergarten). Amazon waterproof gear arriving Feb 5-6.</div>
+              <span class="card-tag">Check gear</span>
+            </div>
+            <!-- Card 3 -->
+            <div class="expanded-card expanded-card--action">
+              <div class="card-top-row">
+                <span class="card-subject">Girl Scout Summer Camp Registration Confirmed</span>
+                <span class="card-source">Girl Scouts &middot; 9:22 AM</span>
+              </div>
+              <div class="card-detail">Camp Gallahue Session 2, June 15-26. Balance $550 due May 1.</div>
+              <div class="card-context">Daughter Jennie (8, Troop 3728). Summer planning live on Trello with co-parent.</div>
+              <span class="card-tag card-tag--info">Note deadlines</span>
+            </div>
+            <!-- Card 4 -->
+            <div class="expanded-card expanded-card--done">
+              <div class="card-top-row">
+                <span class="card-subject">Piper's Pediatrician Appointment</span>
+                <span class="card-source">Guardian Pediatrics &middot; 8:15 AM</span>
+              </div>
+              <div class="card-detail">10:30 AM with Dr. McKeever. Status: Completed.</div>
+              <div class="card-context">Daughter Piper (~12mo). Active concern: sleep issues.</div>
+              <span class="card-tag card-tag--done">Completed</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lane 2: Family & Kids -->
+    <div class="lane" data-lane="family">
+      <button class="lane-header" aria-expanded="false" aria-controls="lane-family-body" tabindex="0">
+        <span class="lane-icon">&#x2302;</span>
+        <span class="lane-title">Family &amp; Kids</span>
+        <span class="lane-spacer"></span>
+        <span class="lane-count">4</span>
+        <span class="lane-chevron">&#x2304;</span>
+      </button>
+      <div class="hero-card">
+        <div class="hero-content">
+          <div class="hero-subject">Piper's Daily Report &mdash; Feb 3</div>
+          <div class="hero-summary">Pathfinders classroom &mdash; 6h 47m, 2 naps (1h 29m), supplies needed</div>
+        </div>
+        <button class="hero-more" data-expand="family">+3 more &rarr;</button>
+      </div>
+      <div class="lane-body" id="lane-family-body">
+        <div class="lane-body-inner">
+          <div class="expanded-cards">
+            <!-- Card 1 -->
+            <div class="expanded-card expanded-card--info">
+              <div class="card-top-row">
+                <span class="card-subject">Piper's Daily Report</span>
+                <span class="card-source">Day Early Learning &middot; 4:30 PM</span>
+              </div>
+              <div class="card-detail">Lilly Family Center, Pathfinders. Check-in 8:45am / Check-out 3:32pm. Meals: 4. Diapers: 2 wet. Sleep: 1h 29m (2 naps). Supplies needed.</div>
+              <div class="card-context">Piper's daycare rhythm. Sleep data relevant to active sleep consulting research.</div>
+            </div>
+            <!-- Card 2 -->
+            <div class="expanded-card expanded-card--info">
+              <div class="card-top-row">
+                <span class="card-subject">Brownie Meeting Recap</span>
+                <span class="card-source">Troop 3728 &middot; 3:15 PM</span>
+              </div>
+              <div class="card-detail">CFI School 27 makeup meeting. Fair Play badge completed. Cookie booth sales start Feb 15 &mdash; 2 shifts per girl.</div>
+              <div class="card-context">Jennie's troop. Leader: Christie Davis. Cookie season Jan-Mar.</div>
+            </div>
+            <!-- Card 3 -->
+            <div class="expanded-card expanded-card--info">
+              <div class="card-top-row">
+                <span class="card-subject">Seesaw: New Posts from Theo's Class</span>
+                <span class="card-source">Seesaw &middot; 2:45 PM</span>
+              </div>
+              <div class="card-detail">1 new post in Theo's journal. Check app for photos and teacher comments.</div>
+              <div class="card-context">Son Theo, kindergarten at ISI.</div>
+            </div>
+            <!-- Card 4 -->
+            <div class="expanded-card expanded-card--action">
+              <div class="card-top-row">
+                <span class="card-subject">ISI ManageBac: Kinder News 2/2</span>
+                <span class="card-source">ManageBac &middot; 7:00 AM</span>
+              </div>
+              <div class="card-detail">Claudia Rodriguez &mdash; outdoor activities, weather-appropriate clothing needed, conference sign-ups next week</div>
+              <div class="card-context">Also flagged under 'Needs Attention' &mdash; action: check weather gear.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lane 3: Financial & Logistics -->
+    <div class="lane" data-lane="financial">
+      <button class="lane-header" aria-expanded="false" aria-controls="lane-financial-body" tabindex="0">
+        <span class="lane-icon">&#x25A6;</span>
+        <span class="lane-title">Financial &amp; Logistics</span>
+        <span class="lane-spacer"></span>
+        <span class="lane-count">4</span>
+        <span class="lane-chevron">&#x2304;</span>
+      </button>
+      <div class="hero-card">
+        <div class="hero-content">
+          <div class="hero-subject">Instacart: Meijer Order Delivered</div>
+          <div class="hero-summary">23 items, $127.43 &mdash; Instacart+ saved delivery fees</div>
+        </div>
+        <button class="hero-more" data-expand="financial">+3 more &rarr;</button>
+      </div>
+      <div class="lane-body" id="lane-financial-body">
+        <div class="lane-body-inner">
+          <div class="expanded-cards">
+            <!-- Card 1 -->
+            <div class="expanded-card expanded-card--done">
+              <div class="card-top-row">
+                <span class="card-subject">Instacart Order Delivered</span>
+                <span class="card-source">Instacart &middot; 11:30 AM</span>
+                <span class="card-status-inline">&#x2713; Delivered</span>
+              </div>
+              <div class="card-detail">23 items, $127.43. Instacart+ saved delivery fees.</div>
+              <div class="card-context">Instacart+ ($99/year). Regular Meijer grocery orders.</div>
+            </div>
+            <!-- Card 2 -->
+            <div class="expanded-card expanded-card--done">
+              <div class="card-top-row">
+                <span class="card-subject">DoorDash: Papa Johns Pizza</span>
+                <span class="card-source">DoorDash &middot; 12:15 PM</span>
+                <span class="card-status-inline">&#x2713; Delivered</span>
+              </div>
+              <div class="card-detail">Order by Eric. DashPass saved $4.99.</div>
+              <div class="card-context">DashPass ($96/year). Tracked for budgeting.</div>
+            </div>
+            <!-- Card 3 -->
+            <div class="expanded-card expanded-card--done">
+              <div class="card-top-row">
+                <span class="card-subject">DoorDash: Flower Child</span>
+                <span class="card-source">DoorDash &middot; 12:45 PM</span>
+                <span class="card-status-inline">&#x2713; Delivered</span>
+              </div>
+              <div class="card-detail">Order by Jason. DashPass saved $4.99.</div>
+              <div class="card-context">DashPass ($96/year). Tracked for budgeting.</div>
+            </div>
+            <!-- Card 4 -->
+            <div class="expanded-card expanded-card--action">
+              <div class="card-top-row">
+                <span class="card-subject">Amazon: Kids Waterproof Gear</span>
+                <span class="card-source">Amazon &middot; 1:00 PM</span>
+                <span class="card-status-inline">&rarr; Shipping</span>
+              </div>
+              <div class="card-detail">N'Ice Caps Kids boots &amp; mittens. Arriving Feb 5-6.</div>
+              <div class="card-context">Likely for Theo's ISI outdoor activities. ManageBac flagged weather clothing need.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lane 4: Professional Reading -->
+    <div class="lane" data-lane="reading">
+      <button class="lane-header" aria-expanded="false" aria-controls="lane-reading-body" tabindex="0">
+        <span class="lane-icon">&#x25A4;</span>
+        <span class="lane-title">Professional Reading</span>
+        <span class="lane-spacer"></span>
+        <span class="lane-count">5</span>
+        <span class="lane-chevron">&#x2304;</span>
+      </button>
+      <div class="hero-card">
+        <div class="hero-content">
+          <div class="hero-subject">"How to Build AI Product Sense" &mdash; Lenny's Newsletter</div>
+          <div class="hero-summary">Frameworks for developing product intuition for AI products &mdash; HIGH RELEVANCE</div>
+        </div>
+        <button class="hero-more" data-expand="reading">+4 more &rarr;</button>
+      </div>
+      <div class="lane-body" id="lane-reading-body">
+        <div class="lane-body-inner">
+          <div class="expanded-cards">
+            <!-- Card 1 -->
+            <div class="expanded-card expanded-card--urgent">
+              <div class="card-top-row">
+                <span class="card-subject">"We Trained AI on a Board Game"</span>
+                <span class="card-source">Every &middot; 6:00 AM</span>
+                <span class="relevance relevance--high">High</span>
+              </div>
+              <div class="card-context">Dan Shipper's Every &mdash; high-value newsletter. AI + game mechanics aligns with AI tools interest.</div>
+            </div>
+            <!-- Card 2 -->
+            <div class="expanded-card expanded-card--urgent">
+              <div class="card-top-row">
+                <span class="card-subject">"How to Build AI Product Sense"</span>
+                <span class="card-source">Lenny's Newsletter &middot; 8:00 AM</span>
+                <span class="relevance relevance--high">High</span>
+              </div>
+              <div class="card-context">Core to UX Researcher role at Yahoo YARD team. Product sense frameworks.</div>
+            </div>
+            <!-- Card 3 -->
+            <div class="expanded-card expanded-card--urgent">
+              <div class="card-top-row">
+                <span class="card-subject">"Seeing Is No Longer Believing"</span>
+                <span class="card-source">Life With Machines &middot; 6:30 AM</span>
+                <span class="relevance relevance--high">High</span>
+              </div>
+              <div class="card-context">AI-generated media + trust. Relevant to design research.</div>
+            </div>
+            <!-- Card 4 -->
+            <div class="expanded-card expanded-card--info">
+              <div class="card-top-row">
+                <span class="card-subject">"How a New AI Tool Fixed My Spotify Problem"</span>
+                <span class="card-source">Platformer &middot; 7:00 AM</span>
+                <span class="relevance relevance--medium">Medium</span>
+              </div>
+              <div class="card-context">Casey Newton. Medium-value newsletter. Practical AI review.</div>
+            </div>
+            <!-- Card 5 -->
+            <div class="expanded-card expanded-card--info">
+              <div class="card-top-row">
+                <span class="card-subject">"Investing in Phylo"</span>
+                <span class="card-source">a16z &middot; 9:00 AM</span>
+                <span class="relevance relevance--medium">Medium</span>
+              </div>
+              <div class="card-context">a16z &mdash; medium-value. AI + genomics, tangential to core interests.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lane 5: Auto-archived (Muted) -->
+    <div class="lane lane--muted" data-lane="noise">
+      <button class="lane-header" aria-expanded="false" aria-controls="lane-noise-body" tabindex="0">
+        <span class="lane-icon">&#x25CC;</span>
+        <span class="lane-title">Auto-archived</span>
+        <span class="lane-spacer"></span>
+        <span class="lane-count">72</span>
+        <span class="lane-chevron">&#x2304;</span>
+      </button>
+      <div class="noise-hero">
+        <div class="pills">
+          <button class="pill" data-pill="retail">Retail (24)</button>
+          <button class="pill" data-pill="newsletters">Newsletters (18)</button>
+          <button class="pill" data-pill="political">Political (8)</button>
+          <button class="pill" data-pill="courses">Courses (8)</button>
+          <button class="pill" data-pill="apps">Apps (8)</button>
+          <button class="pill" data-pill="streaming">Streaming (6)</button>
+        </div>
+      </div>
+      <div class="lane-body" id="lane-noise-body">
+        <div class="lane-body-inner">
+          <div class="noise-expanded">
+            <!-- Retail -->
+            <div class="noise-category" data-category="retail">
+              <button class="noise-category-header">
+                <span>Retail</span>
+                <span class="noise-category-count">24 emails</span>
+                <span class="noise-category-chevron">&#x2304;</span>
+              </button>
+              <div class="noise-senders">
+                <div class="noise-senders-inner">
+                  <div class="noise-sender">Target &mdash; Weekly deals, RedCard offers</div>
+                  <div class="noise-sender">Walmart &mdash; Rollback alerts, grocery specials</div>
+                  <div class="noise-sender">Old Navy &mdash; 40% off clearance</div>
+                  <div class="noise-sender">Gap Kids &mdash; New spring arrivals</div>
+                  <div class="noise-sender">Kohl's &mdash; Kohl's Cash expiring</div>
+                  <div class="noise-sender">Macy's, Nordstrom, SHEIN, and 5 more...</div>
+                </div>
+              </div>
+            </div>
+            <!-- Newsletters -->
+            <div class="noise-category" data-category="newsletters">
+              <button class="noise-category-header">
+                <span>Newsletters</span>
+                <span class="noise-category-count">18 emails</span>
+                <span class="noise-category-chevron">&#x2304;</span>
+              </button>
+              <div class="noise-senders">
+                <div class="noise-senders-inner">
+                  <div class="noise-sender">Morning Brew &mdash; Daily business digest</div>
+                  <div class="noise-sender">TLDR &mdash; Tech news roundup</div>
+                  <div class="noise-sender">The Hustle &mdash; Startup stories</div>
+                  <div class="noise-sender">Axios AM &mdash; Top news briefing</div>
+                  <div class="noise-sender">Quartz, Refinery29, and 6 more...</div>
+                </div>
+              </div>
+            </div>
+            <!-- Political -->
+            <div class="noise-category" data-category="political">
+              <button class="noise-category-header">
+                <span>Political</span>
+                <span class="noise-category-count">8 emails</span>
+                <span class="noise-category-chevron">&#x2304;</span>
+              </button>
+              <div class="noise-senders">
+                <div class="noise-senders-inner">
+                  <div class="noise-sender">ActBlue &mdash; Donation receipts</div>
+                  <div class="noise-sender">MoveOn &mdash; Action alerts</div>
+                  <div class="noise-sender">ACLU &mdash; Legislative updates</div>
+                  <div class="noise-sender">Local Democratic Party and 2 more...</div>
+                </div>
+              </div>
+            </div>
+            <!-- Courses -->
+            <div class="noise-category" data-category="courses">
+              <button class="noise-category-header">
+                <span>Courses</span>
+                <span class="noise-category-count">8 emails</span>
+                <span class="noise-category-chevron">&#x2304;</span>
+              </button>
+              <div class="noise-senders">
+                <div class="noise-senders-inner">
+                  <div class="noise-sender">Coursera &mdash; Course recommendations</div>
+                  <div class="noise-sender">Udemy &mdash; Flash sale: courses from $12.99</div>
+                  <div class="noise-sender">LinkedIn Learning &mdash; Weekly picks</div>
+                  <div class="noise-sender">MasterClass and 2 more...</div>
+                </div>
+              </div>
+            </div>
+            <!-- Apps -->
+            <div class="noise-category" data-category="apps">
+              <button class="noise-category-header">
+                <span>Apps</span>
+                <span class="noise-category-count">8 emails</span>
+                <span class="noise-category-chevron">&#x2304;</span>
+              </button>
+              <div class="noise-senders">
+                <div class="noise-senders-inner">
+                  <div class="noise-sender">Slack &mdash; Weekly digest, workspace tips</div>
+                  <div class="noise-sender">Notion &mdash; What's new this month</div>
+                  <div class="noise-sender">Figma &mdash; Community picks</div>
+                  <div class="noise-sender">Canva and 2 more...</div>
+                </div>
+              </div>
+            </div>
+            <!-- Streaming -->
+            <div class="noise-category" data-category="streaming">
+              <button class="noise-category-header">
+                <span>Streaming</span>
+                <span class="noise-category-count">6 emails</span>
+                <span class="noise-category-chevron">&#x2304;</span>
+              </button>
+              <div class="noise-senders">
+                <div class="noise-senders-inner">
+                  <div class="noise-sender">Netflix &mdash; New releases this week</div>
+                  <div class="noise-sender">Disney+ &mdash; Coming soon: Marvel series</div>
+                  <div class="noise-sender">Spotify &mdash; Your weekly mix is ready</div>
+                  <div class="noise-sender">YouTube Premium and 1 more...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- .lanes -->
+</div><!-- .container -->
+
+<script>
+(function() {
+  'use strict';
+
+  const lanes = document.querySelectorAll('.lane');
+  const noiseCategories = document.querySelectorAll('.noise-category');
+
+  // ---- Lane expand/collapse ----
+  function expandLane(lane) {
+    const isExpanded = lane.classList.contains('is-expanded');
+
+    // Collapse all lanes first (accordion)
+    lanes.forEach(l => collapseLane(l));
+
+    // If was collapsed, expand it
+    if (!isExpanded) {
+      const body = lane.querySelector('.lane-body');
+      const header = lane.querySelector('.lane-header');
+
+      lane.classList.add('is-expanded');
+      header.setAttribute('aria-expanded', 'true');
+
+      // Measure content height for smooth animation
+      body.style.maxHeight = body.scrollHeight + 'px';
+
+      // Scroll lane into view smoothly after a brief delay for animation
+      setTimeout(() => {
+        lane.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 100);
+
+      // Watch for content changes after subcategories expand
+      const observer = new MutationObserver(() => {
+        if (lane.classList.contains('is-expanded')) {
+          body.style.maxHeight = body.scrollHeight + 'px';
+        }
+      });
+      observer.observe(body, { childList: true, subtree: true, attributes: true });
+      lane._observer = observer;
+    }
+  }
+
+  function collapseLane(lane) {
+    const body = lane.querySelector('.lane-body');
+    const header = lane.querySelector('.lane-header');
+
+    lane.classList.remove('is-expanded');
+    header.setAttribute('aria-expanded', 'false');
+    body.style.maxHeight = '0';
+
+    // Close any open noise categories within
+    lane.querySelectorAll('.noise-category.is-open').forEach(cat => {
+      cat.classList.remove('is-open');
+      cat.querySelector('.noise-senders').style.maxHeight = '0';
+    });
+
+    // Disconnect observer
+    if (lane._observer) {
+      lane._observer.disconnect();
+      delete lane._observer;
+    }
+  }
+
+  // Attach lane header click handlers
+  lanes.forEach(lane => {
+    const header = lane.querySelector('.lane-header');
+    header.addEventListener('click', () => expandLane(lane));
+    header.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        expandLane(lane);
+      }
+    });
+  });
+
+  // "+N more" buttons expand parent lane
+  document.querySelectorAll('.hero-more').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const laneKey = btn.getAttribute('data-expand');
+      const lane = document.querySelector(`[data-lane="${laneKey}"]`);
+      if (lane) expandLane(lane);
+    });
+  });
+
+  // ---- Noise category pills (collapsed view) ----
+  document.querySelectorAll('.pill').forEach(pill => {
+    pill.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const noiseLane = pill.closest('.lane');
+      expandLane(noiseLane);
+
+      // After expanding, open the matching category
+      const categoryKey = pill.getAttribute('data-pill');
+      setTimeout(() => {
+        const cat = noiseLane.querySelector(`[data-category="${categoryKey}"]`);
+        if (cat) {
+          toggleNoiseCategory(cat);
+          cat.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }, 200);
+    });
+  });
+
+  // ---- Noise category expand/collapse ----
+  function toggleNoiseCategory(cat) {
+    const isOpen = cat.classList.contains('is-open');
+    const senders = cat.querySelector('.noise-senders');
+
+    if (isOpen) {
+      cat.classList.remove('is-open');
+      senders.style.maxHeight = '0';
+    } else {
+      cat.classList.add('is-open');
+      senders.style.maxHeight = senders.scrollHeight + 'px';
+    }
+
+    // Update parent lane body height
+    const laneBody = cat.closest('.lane-body');
+    if (laneBody) {
+      setTimeout(() => {
+        laneBody.style.maxHeight = laneBody.scrollHeight + 'px';
+      }, 10);
+    }
+  }
+
+  noiseCategories.forEach(cat => {
+    const header = cat.querySelector('.noise-category-header');
+    header.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleNoiseCategory(cat);
+    });
+  });
+
+})();
+</script>
+
+</body>
+</html>

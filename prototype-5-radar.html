@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototype 5: Radar View</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #F7F7F8;
+  --bg-tertiary: #EDEDF0;
+  --bg-hover: #F0F0F2;
+  --text-primary: #1A1A1E;
+  --text-secondary: #6B6B76;
+  --text-tertiary: #9D9DA8;
+  --text-inverse: #FFFFFF;
+  --border-light: #E5E5EA;
+  --border-medium: #D1D1D6;
+  --border-heavy: #B0B0B8;
+  --badge-bg: #3A3A3F;
+  --badge-text: #FFFFFF;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 2px 8px rgba(0,0,0,0.06);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,0.08);
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+}
+
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Header ───────────────────────────────────── */
+.header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 50px;
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  z-index: 100;
+  box-shadow: var(--shadow-sm);
+}
+
+.header-left {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legend-dot.act-now { background: var(--text-primary); }
+.legend-dot.today { background: var(--border-heavy); }
+.legend-dot.read-later { background: var(--border-medium); }
+.legend-dot.noise {
+  background: transparent;
+  border: 1.5px solid var(--border-medium);
+}
+
+/* ── Main Layout ──────────────────────────────── */
+.main {
+  display: flex;
+  height: calc(100vh - 50px);
+  margin-top: 50px;
+  position: relative;
+  overflow: hidden;
+}
+
+.radar-container {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: flex 250ms ease;
+  overflow: hidden;
+}
+
+/* ── Radar ────────────────────────────────────── */
+.radar {
+  position: relative;
+  width: 70vmin;
+  height: 70vmin;
+  max-width: 720px;
+  max-height: 720px;
+}
+
+.ring {
+  position: absolute;
+  border-radius: 50%;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.85);
+  opacity: 0;
+  transition: opacity 400ms ease, transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ring.visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* Ring 4 - Noise (outermost) */
+.ring-noise {
+  width: 100%;
+  height: 100%;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-light);
+}
+
+/* Ring 3 - Read Later */
+.ring-read-later {
+  width: 75%;
+  height: 75%;
+  background: var(--bg-secondary);
+  border: 1.5px solid var(--border-medium);
+  z-index: 1;
+}
+
+/* Ring 2 - Today */
+.ring-today {
+  width: 50%;
+  height: 50%;
+  background: var(--bg-primary);
+  border: 2px solid var(--border-heavy);
+  z-index: 2;
+}
+
+/* Ring 1 - Act Now */
+.ring-act-now {
+  width: 28%;
+  height: 28%;
+  background: var(--bg-primary);
+  border: 2px solid var(--text-primary);
+  z-index: 3;
+}
+
+/* ── Center Hub ───────────────────────────────── */
+.center-hub {
+  position: absolute;
+  width: 14%;
+  height: 14%;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.6);
+  border-radius: 50%;
+  background: var(--badge-bg);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 250ms ease, box-shadow 250ms ease, opacity 400ms ease;
+  opacity: 0;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+}
+
+.center-hub.visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.center-hub:hover {
+  transform: translate(-50%, -50%) scale(1.1);
+  box-shadow: 0 6px 30px rgba(0,0,0,0.25);
+}
+
+.center-hub:active {
+  transform: translate(-50%, -50%) scale(1.02);
+}
+
+.center-hub-number {
+  font-size: clamp(20px, 4vmin, 36px);
+  font-weight: 700;
+  color: var(--text-inverse);
+  line-height: 1;
+}
+
+.center-hub-label {
+  font-size: clamp(8px, 1.4vmin, 12px);
+  color: rgba(255,255,255,0.55);
+  font-weight: 400;
+  margin-top: 2px;
+  letter-spacing: 0.02em;
+}
+
+/* Pulse animation */
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 4px 20px rgba(0,0,0,0.18), 0 0 0 0 rgba(58,58,63,0.18); }
+  50% { box-shadow: 0 4px 20px rgba(0,0,0,0.18), 0 0 0 10px rgba(58,58,63,0); }
+}
+
+.center-hub.visible {
+  animation: pulse 3s ease-in-out 2s infinite;
+}
+
+.center-hub:hover {
+  animation: none;
+}
+
+/* ── Sweep Line ───────────────────────────────── */
+@keyframes sweep {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.sweep-line {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 50%;
+  height: 1px;
+  transform-origin: 0 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+.sweep-line.visible {
+  opacity: 1;
+  animation: sweep 8s linear infinite;
+}
+
+.sweep-line::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(58,58,63,0.25) 0%, rgba(58,58,63,0) 100%);
+}
+
+/* ── Crosshair Lines ──────────────────────────── */
+.crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+
+.crosshair.visible {
+  opacity: 1;
+}
+
+.crosshair::before,
+.crosshair::after {
+  content: '';
+  position: absolute;
+  background: var(--border-light);
+}
+
+.crosshair::before {
+  width: 1px;
+  height: 100%;
+  left: 50%;
+  top: 0;
+}
+
+.crosshair::after {
+  width: 100%;
+  height: 1px;
+  top: 50%;
+  left: 0;
+}
+
+/* ── Ring Labels ──────────────────────────────── */
+.ring-label {
+  position: absolute;
+  font-size: clamp(8px, 1.1vmin, 10px);
+  color: var(--text-tertiary);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.ring-label.visible {
+  opacity: 0.55;
+}
+
+/* ── Nodes ────────────────────────────────────── */
+.node {
+  position: absolute;
+  z-index: 10;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0);
+  transition: opacity 300ms ease, transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.node.visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.node-dot {
+  border-radius: 50%;
+  border: 2px solid var(--bg-primary);
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+  flex-shrink: 0;
+}
+
+.node:hover .node-dot {
+  transform: scale(1.5);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.22);
+}
+
+.node.selected .node-dot {
+  transform: scale(1.7);
+  border-color: var(--text-primary);
+  box-shadow: 0 0 0 4px rgba(26,26,30,0.12), 0 2px 10px rgba(0,0,0,0.22);
+}
+
+/* Ring-specific dot sizing and color */
+.node[data-ring="act-now"] .node-dot {
+  width: 14px;
+  height: 14px;
+  background: var(--text-primary);
+}
+
+.node[data-ring="today"] .node-dot {
+  width: 10px;
+  height: 10px;
+  background: var(--border-heavy);
+}
+
+.node[data-ring="read-later"] .node-dot {
+  width: 12px;
+  height: 12px;
+  background: var(--border-medium);
+}
+
+.node[data-ring="read-later"][data-relevance="MEDIUM"] .node-dot {
+  width: 8px;
+  height: 8px;
+}
+
+/* ── Node Labels (tooltip on hover) ───────────── */
+.node-label {
+  position: absolute;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border-light);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease, transform 150ms ease;
+  z-index: 20;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.node:hover .node-label,
+.node.selected .node-label {
+  opacity: 1;
+}
+
+/* ── Noise Segments ───────────────────────────── */
+.noise-segment {
+  position: absolute;
+  z-index: 8;
+  cursor: pointer;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.8);
+  transition: opacity 300ms ease, transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.noise-segment.visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.noise-segment:hover {
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+.noise-segment.selected {
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+.noise-segment-label {
+  font-size: clamp(9px, 1.2vmin, 11px);
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--bg-primary);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-light);
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+  transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease, color 200ms ease;
+  display: block;
+}
+
+.noise-segment:hover .noise-segment-label {
+  background: var(--bg-hover);
+  border-color: var(--border-medium);
+  box-shadow: var(--shadow-md);
+}
+
+.noise-segment.selected .noise-segment-label {
+  background: var(--badge-bg);
+  color: var(--text-inverse);
+  border-color: var(--badge-bg);
+}
+
+/* ── Detail Panel ─────────────────────────────── */
+.detail-panel {
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--bg-primary);
+  border-left: 1px solid var(--border-light);
+  transition: width 300ms cubic-bezier(0.4, 0, 0.2, 1), min-width 300ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 300ms ease;
+  flex-shrink: 0;
+  position: relative;
+  box-shadow: -4px 0 16px rgba(0,0,0,0);
+}
+
+.detail-panel.open {
+  width: 400px;
+  min-width: 400px;
+  box-shadow: -4px 0 20px rgba(0,0,0,0.06);
+}
+
+.detail-panel-inner {
+  width: 400px;
+  height: 100%;
+  overflow-y: auto;
+  padding: 28px 24px;
+  opacity: 0;
+  transform: translateX(16px);
+  transition: opacity 250ms ease 80ms, transform 250ms ease 80ms;
+}
+
+.detail-panel.open .detail-panel-inner {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.panel-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-light);
+  background: var(--bg-primary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  color: var(--text-secondary);
+  transition: background 200ms ease, color 200ms ease, border-color 200ms ease;
+  z-index: 2;
+  line-height: 1;
+}
+
+.panel-close:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border-color: var(--border-medium);
+}
+
+.panel-ring-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  margin-bottom: 14px;
+}
+
+.panel-ring-badge.act-now {
+  background: var(--text-primary);
+  color: var(--text-inverse);
+}
+
+.panel-ring-badge.today {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+.panel-ring-badge.read-later {
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-light);
+}
+
+.panel-ring-badge.noise {
+  background: var(--bg-tertiary);
+  color: var(--text-tertiary);
+}
+
+.panel-subject {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-bottom: 10px;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+  padding-right: 40px;
+}
+
+.panel-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-meta-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--border-medium);
+  flex-shrink: 0;
+}
+
+.panel-divider {
+  height: 1px;
+  background: var(--border-light);
+  margin: 16px 0;
+}
+
+.panel-section-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-tertiary);
+  margin-bottom: 8px;
+}
+
+.panel-summary {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  margin-bottom: 18px;
+}
+
+.panel-detail {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  margin-bottom: 18px;
+}
+
+.panel-context {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--text-tertiary);
+  line-height: 1.6;
+  padding: 10px 14px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+  margin-bottom: 22px;
+}
+
+.panel-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.panel-btn {
+  padding: 9px 22px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 200ms ease, transform 150ms ease, box-shadow 200ms ease;
+  font-family: var(--font-sans);
+  border: none;
+}
+
+.panel-btn:active {
+  transform: scale(0.96);
+}
+
+.panel-btn-primary {
+  background: var(--badge-bg);
+  color: var(--text-inverse);
+}
+
+.panel-btn-primary:hover {
+  background: var(--text-primary);
+  box-shadow: var(--shadow-md);
+}
+
+.panel-btn-secondary {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+.panel-btn-secondary:hover {
+  background: var(--border-light);
+  color: var(--text-primary);
+}
+
+/* ── Noise panel list ─────────────────────────── */
+.noise-sender-list {
+  list-style: none;
+  padding: 0;
+}
+
+.noise-sender-list li {
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.noise-sender-list li::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--border-medium);
+  flex-shrink: 0;
+}
+
+.noise-sender-list li:last-child {
+  border-bottom: none;
+}
+
+/* ── Hub summary list ─────────────────────────── */
+.hub-summary-item {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-light);
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.hub-summary-item:last-child {
+  border-bottom: none;
+}
+
+.hub-summary-item-subject {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.hub-summary-item-summary {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.hub-summary-item-action {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--badge-bg);
+  margin-top: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-sm);
+}
+
+/* ── Responsive (below 768px) ─────────────────── */
+@media (max-width: 768px) {
+  .header-right {
+    display: none;
+  }
+
+  .radar-container {
+    display: none;
+  }
+
+  .main {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .mobile-list {
+    display: block;
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  .mobile-group {
+    margin-bottom: 24px;
+  }
+
+  .mobile-group-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-tertiary);
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .mobile-item {
+    padding: 12px 8px;
+    border-bottom: 1px solid var(--border-light);
+    cursor: pointer;
+    transition: background 150ms ease;
+    border-radius: var(--radius-sm);
+  }
+
+  .mobile-item:hover {
+    background: var(--bg-hover);
+  }
+
+  .mobile-item-subject {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+  }
+
+  .mobile-item-meta {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .detail-panel {
+    position: fixed;
+    top: 50px;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    border-left: none;
+  }
+
+  .detail-panel.open {
+    width: 100%;
+    min-width: 100%;
+  }
+
+  .detail-panel-inner {
+    width: 100%;
+  }
+}
+
+@media (min-width: 769px) {
+  .mobile-list {
+    display: none;
+  }
+}
+
+/* ── Scrollbar ────────────────────────────────── */
+.detail-panel-inner::-webkit-scrollbar {
+  width: 4px;
+}
+
+.detail-panel-inner::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.detail-panel-inner::-webkit-scrollbar-thumb {
+  background: var(--border-light);
+  border-radius: 2px;
+}
+
+.detail-panel-inner::-webkit-scrollbar-thumb:hover {
+  background: var(--border-medium);
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-left">Tuesday, Feb 3 &middot; 100 emails</div>
+  <div class="header-right">
+    <div class="legend-item">
+      <span class="legend-dot act-now"></span>
+      <span>Act Now (3)</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-dot today"></span>
+      <span>Today (8)</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-dot read-later"></span>
+      <span>Read Later (6)</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-dot noise"></span>
+      <span>Noise (72)</span>
+    </div>
+  </div>
+</header>
+
+<!-- Main -->
+<main class="main">
+  <div class="radar-container">
+    <div class="radar" id="radar">
+      <!-- Crosshair -->
+      <div class="crosshair" id="crosshair"></div>
+
+      <!-- Rings (outermost first in DOM for layering) -->
+      <div class="ring ring-noise" id="ring-noise"></div>
+      <div class="ring ring-read-later" id="ring-read-later"></div>
+      <div class="ring ring-today" id="ring-today"></div>
+      <div class="ring ring-act-now" id="ring-act-now"></div>
+
+      <!-- Sweep line -->
+      <div class="sweep-line" id="sweep-line"></div>
+
+      <!-- Center Hub -->
+      <div class="center-hub" id="center-hub">
+        <div class="center-hub-number">3</div>
+        <div class="center-hub-label">need you</div>
+      </div>
+
+      <!-- Ring labels - positioned at top of each ring boundary -->
+      <div class="ring-label" id="label-noise" style="left:50%;top:1%;transform:translateX(-50%)">NOISE</div>
+      <div class="ring-label" id="label-read-later" style="left:50%;top:13.5%;transform:translateX(-50%)">READ LATER</div>
+      <div class="ring-label" id="label-today" style="left:50%;top:26%;transform:translateX(-50%)">TODAY</div>
+      <div class="ring-label" id="label-act-now" style="left:50%;top:37%;transform:translateX(-50%)">ACT NOW</div>
+    </div>
+  </div>
+
+  <!-- Mobile fallback -->
+  <div class="mobile-list" id="mobile-list"></div>
+
+  <!-- Detail Panel -->
+  <div class="detail-panel" id="detail-panel">
+    <div class="detail-panel-inner" id="panel-inner">
+      <button class="panel-close" id="panel-close" aria-label="Close panel">&times;</button>
+      <div id="panel-content"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function() {
+  'use strict';
+
+  /* ── Email Data ─────────────────────────────── */
+  var emailData = {
+    actNow: [
+      { id:'act-1', subject:'Anne Mentioned You on Summer Camp Plans', sender:'Trello', time:'9:45 AM', summary:'Reply needed \u2014 pickup/dropoff coordination for Camp Gallahue Session 2', detail:"Anne commented: 'Can you handle the packing list? I'll do the health forms. Pickup/dropoff schedule needed.'", context:'Co-parent Anne. Shared custody. Jennie (8) \u2192 Camp Gallahue June 15-26. Reply style: brief, task-focused.', action:'Reply' },
+      { id:'act-2', subject:'Girl Scout Summer Camp Confirmed', sender:'Girl Scouts', time:'9:22 AM', summary:'Camp Gallahue Session 2, June 15-26. Balance $550 due May 1.', detail:'Registration confirmed. Packing list and health forms due June 1.', context:'Daughter Jennie (8, Troop 3728). Summer planning on Trello with co-parent.', action:'Note deadlines' },
+      { id:'act-3', subject:'The Moth Tickets \u2014 SF StorySlam', sender:'The Moth', time:'10:01 AM', summary:'Love Wins 2026 \u2014 4 tickets, Mar 15, 7:30 PM, The Chapel SF', detail:'Tickets for Matt Katz, Chris Katz, Kortni Bottini, Pat Katz.', context:'Family event in SF. Spouse travels DC Mar 11-14 \u2014 plan around solo parenting.', action:'Plan travel' }
+    ],
+    today: [
+      { id:'today-1', subject:"Piper's Pediatrician Appointment", sender:'Guardian Pediatrics', time:'8:15 AM', summary:'10:30 AM with Dr. McKeever \u2014 Completed', context:'Daughter Piper (~12mo). Active concern: sleep issues.' },
+      { id:'today-2', subject:"Piper's Daily Report \u2014 Feb 3", sender:'Day Early Learning', time:'4:30 PM', summary:'Pathfinders \u2014 6h 47m, 2 naps (1h 29m), supplies needed', context:'Sleep data relevant to active consulting research.' },
+      { id:'today-3', subject:'Brownie Troop 3728 Recap', sender:'Troop 3728', time:'3:15 PM', summary:'CFI School 27 \u2014 Fair Play badge, cookie season starts Feb 15', context:"Jennie's troop. Leader: Christie Davis." },
+      { id:'today-4', subject:"Seesaw: Theo's Class", sender:'Seesaw', time:'2:45 PM', summary:"1 new post in Theo's journal", context:'Son Theo, kindergarten at ISI.' },
+      { id:'today-5', subject:'ManageBac: Kinder News', sender:'ISI ManageBac', time:'7:00 AM', summary:'Claudia Rodriguez \u2014 outdoor activities, weather clothing', context:'Theo (6, ISI). Amazon gear arriving Feb 5-6.' },
+      { id:'today-6', subject:'Instacart Order Delivered', sender:'Instacart', time:'11:30 AM', summary:'Meijer order \u2014 23 items, $127.43', context:'Instacart+ ($99/yr).' },
+      { id:'today-7', subject:'DoorDash Deliveries (2)', sender:'DoorDash', time:'12:15 PM', summary:'Papa Johns + Flower Child \u2014 DashPass saved $9.98', context:'DashPass ($96/yr). Tracked for budgeting.' },
+      { id:'today-8', subject:'Amazon: Kids Waterproof Gear', sender:'Amazon', time:'1:00 PM', summary:"N'Ice Caps boots & mittens \u2014 arriving Feb 5-6", context:"Likely for Theo's ISI outdoor activities." }
+    ],
+    readLater: [
+      { id:'read-1', subject:'We Trained AI on a Board Game', sender:'Every', time:'6:00 AM', summary:'AI training using game mechanics', relevance:'HIGH', context:"Dan Shipper's Every \u2014 high-value newsletter." },
+      { id:'read-2', subject:'How to Build AI Product Sense', sender:"Lenny's Newsletter", time:'8:00 AM', summary:'Frameworks for AI product intuition', relevance:'HIGH', context:'Core to UX Researcher role at Yahoo YARD.' },
+      { id:'read-3', subject:'Seeing Is No Longer Believing', sender:'Life With Machines', time:'6:30 AM', summary:'AI-generated media and trust', relevance:'HIGH', context:'AI media trust \u2014 design research relevant.' },
+      { id:'read-4', subject:'AI Tool Fixed My Spotify Problem', sender:'Platformer', time:'7:00 AM', summary:'Casey Newton AI tool review', relevance:'MEDIUM', context:'Platformer \u2014 medium-value newsletter.' },
+      { id:'read-5', subject:'Investing in Phylo', sender:'a16z', time:'9:00 AM', summary:'VC thesis on computational biology', relevance:'MEDIUM', context:'a16z \u2014 tangential to core interests.' }
+    ],
+    noise: {
+      'Retail (24)': ['Old Navy','H&M','Birkenstock',"Jerry's Artarama",'Blick Art','Really Good Stuff','Pottery Barn Kids','Target','Nordstrom','REI'],
+      'Newsletters (18)': ['Morning Brew','TLDR','The Hustle','Product Hunt','Indie Hackers','Hacker Newsletter'],
+      'Political (8)': ['TurnoutPAC','ActBlue','MoveOn','Democratic Party','ACLU Action',"Emily's List",'Sierra Club','Everytown'],
+      'Courses (8)': ['Maven','Reforge','Udemy','Coursera','LinkedIn Learning','MasterClass'],
+      'Apps (8)': ['LinkedIn','Twitter/X','Facebook','Nextdoor','Slack','Notion'],
+      'Streaming (6)': ['Fubo','Paramount+','Peacock','Apple TV+','Hulu','Spotify']
+    }
+  };
+
+  var noiseSegmentDefs = [
+    { label:'Retail (24)', key:'Retail (24)' },
+    { label:'Newsletters (18)', key:'Newsletters (18)' },
+    { label:'Political (8)', key:'Political (8)' },
+    { label:'Courses (8)', key:'Courses (8)' },
+    { label:'Apps (8)', key:'Apps (8)' },
+    { label:'Streaming (6)', key:'Streaming (6)' }
+  ];
+
+  var shortLabels = {
+    'act-1':'Anne \u2014 Camp Plans',
+    'act-2':'Camp Registration',
+    'act-3':'Moth Tickets',
+    'today-1':"Piper's Pediatrician",
+    'today-2':"Piper's Daily Report",
+    'today-3':'Brownie Troop',
+    'today-4':'Seesaw: Theo',
+    'today-5':'ManageBac',
+    'today-6':'Instacart',
+    'today-7':'DoorDash x2',
+    'today-8':'Amazon Shipping',
+    'read-1':'Every: AI + Board Games',
+    'read-2':"Lenny's: AI Product Sense",
+    'read-3':'Seeing \u2260 Believing',
+    'read-4':'Platformer: AI Tool',
+    'read-5':'a16z: Phylo'
+  };
+
+  /* ── State ──────────────────────────────────── */
+  var selectedNode = null;
+  var selectedSegment = null;
+
+  /* ── DOM refs ───────────────────────────────── */
+  var radar = document.getElementById('radar');
+  var detailPanel = document.getElementById('detail-panel');
+  var panelContent = document.getElementById('panel-content');
+  var panelClose = document.getElementById('panel-close');
+  var centerHub = document.getElementById('center-hub');
+  var crosshair = document.getElementById('crosshair');
+  var sweepLine = document.getElementById('sweep-line');
+
+  /* ── Helpers ────────────────────────────────── */
+  function escapeHtml(s) {
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  /* ── Create Node Elements ───────────────────── */
+  var nodeEls = {};
+  var segmentEls = [];
+
+  function createNode(email, ring, relevance) {
+    var n = document.createElement('div');
+    n.className = 'node';
+    n.dataset.ring = ring;
+    n.dataset.id = email.id;
+    if (relevance) n.dataset.relevance = relevance;
+
+    var dot = document.createElement('div');
+    dot.className = 'node-dot';
+
+    var lbl = document.createElement('div');
+    lbl.className = 'node-label';
+    lbl.textContent = shortLabels[email.id] || email.subject;
+
+    n.appendChild(dot);
+    n.appendChild(lbl);
+    radar.appendChild(n);
+
+    n.addEventListener('click', function(e) {
+      e.stopPropagation();
+      selectNode(n, email, ring);
+    });
+    return n;
+  }
+
+  function createSegment(seg) {
+    var el = document.createElement('div');
+    el.className = 'noise-segment';
+    el.dataset.key = seg.key;
+
+    var lbl = document.createElement('div');
+    lbl.className = 'noise-segment-label';
+    lbl.textContent = seg.label;
+
+    el.appendChild(lbl);
+    radar.appendChild(el);
+
+    el.addEventListener('click', function(e) {
+      e.stopPropagation();
+      selectNoiseSegment(el, seg.key);
+    });
+    return el;
+  }
+
+  emailData.actNow.forEach(function(e) { nodeEls[e.id] = createNode(e,'act-now'); });
+  emailData.today.forEach(function(e) { nodeEls[e.id] = createNode(e,'today'); });
+  emailData.readLater.forEach(function(e) { nodeEls[e.id] = createNode(e,'read-later',e.relevance); });
+  noiseSegmentDefs.forEach(function(s) { segmentEls.push(createSegment(s)); });
+
+  /* ── Positioning ────────────────────────────── */
+  function positionAll() {
+    var w = radar.offsetWidth;
+    var h = radar.offsetHeight;
+    var cx = w / 2;
+    var cy = h / 2;
+    var half = w / 2;
+
+    // Position nodes on their ring's midpoint radius
+    // Ring boundaries (as fraction of half-width, i.e., radius fraction):
+    //   center hub edge: 0.14
+    //   act-now edge:    0.28
+    //   today edge:      0.50
+    //   read-later edge: 0.75
+    //   noise edge:      1.00
+    // Midpoints:
+    //   act-now nodes:   (0.14 + 0.28) / 2 = 0.21
+    //   today nodes:     (0.28 + 0.50) / 2 = 0.39
+    //   read-later nodes:(0.50 + 0.75) / 2 = 0.625
+    //   noise segments:  (0.75 + 1.00) / 2 = 0.875
+
+    layoutRing(emailData.actNow, half * 0.21, cx, cy);
+    layoutRing(emailData.today, half * 0.39, cx, cy);
+    layoutRing(emailData.readLater, half * 0.625, cx, cy);
+    layoutSegments(half * 0.875, cx, cy);
+  }
+
+  function layoutRing(items, radius, cx, cy) {
+    var n = items.length;
+    var startA = -Math.PI / 2; // top
+    items.forEach(function(item, i) {
+      var a = startA + (i / n) * 2 * Math.PI;
+      var x = cx + radius * Math.cos(a);
+      var y = cy + radius * Math.sin(a);
+
+      var node = nodeEls[item.id];
+      node.style.left = x + 'px';
+      node.style.top = y + 'px';
+
+      // Position label outward from center
+      var lbl = node.querySelector('.node-label');
+      var deg = ((a * 180 / Math.PI) + 360) % 360;
+
+      // Reset
+      lbl.style.left = '';
+      lbl.style.right = '';
+      lbl.style.top = '';
+      lbl.style.bottom = '';
+      lbl.style.transform = '';
+
+      // Place label on the side facing away from center
+      if (deg >= 315 || deg < 45) {
+        // top: label goes above
+        lbl.style.left = '50%';
+        lbl.style.bottom = 'calc(100% + 8px)';
+        lbl.style.transform = 'translateX(-50%)';
+      } else if (deg >= 45 && deg < 135) {
+        // right: label goes right
+        lbl.style.left = 'calc(100% + 8px)';
+        lbl.style.top = '50%';
+        lbl.style.transform = 'translateY(-50%)';
+      } else if (deg >= 135 && deg < 225) {
+        // bottom: label goes below
+        lbl.style.left = '50%';
+        lbl.style.top = 'calc(100% + 8px)';
+        lbl.style.transform = 'translateX(-50%)';
+      } else {
+        // left: label goes left
+        lbl.style.right = 'calc(100% + 8px)';
+        lbl.style.top = '50%';
+        lbl.style.transform = 'translateY(-50%)';
+      }
+    });
+  }
+
+  function layoutSegments(radius, cx, cy) {
+    var n = segmentEls.length;
+    var startA = -Math.PI / 2;
+    segmentEls.forEach(function(el, i) {
+      var a = startA + (i / n) * 2 * Math.PI;
+      var x = cx + radius * Math.cos(a);
+      var y = cy + radius * Math.sin(a);
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+    });
+  }
+
+  /* ── Panel Rendering ────────────────────────── */
+  function selectNode(nodeEl, email, ring) {
+    deselectAll();
+    selectedNode = nodeEl;
+    nodeEl.classList.add('selected');
+
+    var ringLabel = ring === 'act-now' ? 'Act Now' : ring === 'today' ? 'Today' : 'Read Later';
+    var ringClass = ring;
+
+    var h = '';
+    h += '<div class="panel-ring-badge '+ringClass+'">'+ringLabel+'</div>';
+    h += '<div class="panel-subject">'+escapeHtml(email.subject)+'</div>';
+    h += '<div class="panel-meta"><span>'+escapeHtml(email.sender)+'</span><span class="panel-meta-dot"></span><span>'+escapeHtml(email.time)+'</span></div>';
+    h += '<div class="panel-divider"></div>';
+    h += '<div class="panel-section-label">Summary</div>';
+    h += '<div class="panel-summary">'+escapeHtml(email.summary)+'</div>';
+    if (email.detail) {
+      h += '<div class="panel-section-label">Detail</div>';
+      h += '<div class="panel-detail">'+escapeHtml(email.detail)+'</div>';
+    }
+    if (email.context) {
+      h += '<div class="panel-section-label">Life Context</div>';
+      h += '<div class="panel-context">'+escapeHtml(email.context)+'</div>';
+    }
+    if (email.action) {
+      h += '<div class="panel-actions">';
+      h += '<button class="panel-btn panel-btn-primary">'+escapeHtml(email.action)+'</button>';
+      h += '<button class="panel-btn panel-btn-secondary">Archive</button>';
+      h += '</div>';
+    }
+    panelContent.innerHTML = h;
+    detailPanel.classList.add('open');
+  }
+
+  function selectNoiseSegment(segEl, key) {
+    deselectAll();
+    selectedSegment = segEl;
+    segEl.classList.add('selected');
+
+    var senders = emailData.noise[key] || [];
+    var m = key.match(/\((\d+)\)/);
+    var num = m ? m[1] : senders.length;
+
+    var h = '';
+    h += '<div class="panel-ring-badge noise">Noise</div>';
+    h += '<div class="panel-subject">'+escapeHtml(key)+'</div>';
+    h += '<div class="panel-meta"><span>'+num+' emails</span><span class="panel-meta-dot"></span><span>Auto-filtered</span></div>';
+    h += '<div class="panel-divider"></div>';
+    h += '<div class="panel-section-label">Senders</div>';
+    h += '<ul class="noise-sender-list">';
+    senders.forEach(function(s) { h += '<li>'+escapeHtml(s)+'</li>'; });
+    h += '</ul>';
+    h += '<div style="margin-top:22px"><div class="panel-actions">';
+    h += '<button class="panel-btn panel-btn-secondary">Unsubscribe All</button>';
+    h += '<button class="panel-btn panel-btn-secondary">Keep</button>';
+    h += '</div></div>';
+
+    panelContent.innerHTML = h;
+    detailPanel.classList.add('open');
+  }
+
+  function showHubSummary() {
+    deselectAll();
+
+    var h = '';
+    h += '<div class="panel-ring-badge act-now">Act Now</div>';
+    h += '<div class="panel-subject">3 items need your attention</div>';
+    h += '<div class="panel-meta"><span>Priority actions</span><span class="panel-meta-dot"></span><span>Today</span></div>';
+    h += '<div class="panel-divider"></div>';
+
+    emailData.actNow.forEach(function(email) {
+      h += '<div class="hub-summary-item">';
+      h += '<div class="hub-summary-item-subject">'+escapeHtml(email.subject)+'</div>';
+      h += '<div class="hub-summary-item-summary">'+escapeHtml(email.summary)+'</div>';
+      if (email.action) {
+        h += '<div class="hub-summary-item-action">'+escapeHtml(email.action)+'</div>';
+      }
+      h += '</div>';
+    });
+
+    panelContent.innerHTML = h;
+    detailPanel.classList.add('open');
+  }
+
+  function deselectAll() {
+    if (selectedNode) { selectedNode.classList.remove('selected'); selectedNode = null; }
+    if (selectedSegment) { selectedSegment.classList.remove('selected'); selectedSegment = null; }
+  }
+
+  function closePanel() {
+    deselectAll();
+    detailPanel.classList.remove('open');
+  }
+
+  /* ── Events ─────────────────────────────────── */
+  panelClose.addEventListener('click', closePanel);
+
+  centerHub.addEventListener('click', function(e) {
+    e.stopPropagation();
+    showHubSummary();
+  });
+
+  document.addEventListener('click', function(e) {
+    if (!detailPanel.contains(e.target) &&
+        !e.target.closest('.node') &&
+        !e.target.closest('.noise-segment') &&
+        !e.target.closest('.center-hub')) {
+      closePanel();
+    }
+  });
+
+  /* ── Entrance Animation ─────────────────────── */
+  function animateEntrance() {
+    var rings = [
+      document.getElementById('ring-act-now'),
+      document.getElementById('ring-today'),
+      document.getElementById('ring-read-later'),
+      document.getElementById('ring-noise')
+    ];
+    var labels = [
+      document.getElementById('label-act-now'),
+      document.getElementById('label-today'),
+      document.getElementById('label-read-later'),
+      document.getElementById('label-noise')
+    ];
+
+    // Center hub first
+    setTimeout(function() { centerHub.classList.add('visible'); }, 150);
+
+    // Rings expand from center outward
+    rings.forEach(function(r, i) {
+      setTimeout(function() { r.classList.add('visible'); }, 300 + i * 200);
+    });
+
+    // Labels follow rings
+    labels.forEach(function(l, i) {
+      setTimeout(function() { l.classList.add('visible'); }, 450 + i * 200);
+    });
+
+    // Crosshair
+    setTimeout(function() { crosshair.classList.add('visible'); }, 700);
+
+    // Sweep line
+    setTimeout(function() { sweepLine.classList.add('visible'); }, 1200);
+
+    // Nodes: inner rings first with stagger
+    var groups = [
+      { items: emailData.actNow, base: 800 },
+      { items: emailData.today, base: 1000 },
+      { items: emailData.readLater, base: 1200 }
+    ];
+    groups.forEach(function(g) {
+      g.items.forEach(function(item, i) {
+        setTimeout(function() {
+          var n = nodeEls[item.id];
+          if (n) n.classList.add('visible');
+        }, g.base + i * 70);
+      });
+    });
+
+    // Noise segments last
+    segmentEls.forEach(function(el, i) {
+      setTimeout(function() { el.classList.add('visible'); }, 1400 + i * 90);
+    });
+  }
+
+  /* ── Mobile List ────────────────────────────── */
+  function buildMobileList() {
+    var ml = document.getElementById('mobile-list');
+    if (!ml) return;
+
+    var groups = [
+      { title:'Act Now', ring:'act-now', items:emailData.actNow },
+      { title:'Today', ring:'today', items:emailData.today },
+      { title:'Read Later', ring:'read-later', items:emailData.readLater }
+    ];
+
+    var h = '';
+    groups.forEach(function(g) {
+      h += '<div class="mobile-group">';
+      h += '<div class="mobile-group-title">'+g.title+' ('+g.items.length+')</div>';
+      g.items.forEach(function(item) {
+        h += '<div class="mobile-item" data-id="'+item.id+'" data-ring="'+g.ring+'">';
+        h += '<div class="mobile-item-subject">'+escapeHtml(item.subject)+'</div>';
+        h += '<div class="mobile-item-meta">'+escapeHtml(item.sender)+' &middot; '+escapeHtml(item.time)+'</div>';
+        h += '</div>';
+      });
+      h += '</div>';
+    });
+
+    h += '<div class="mobile-group">';
+    h += '<div class="mobile-group-title">Noise (72)</div>';
+    Object.keys(emailData.noise).forEach(function(key) {
+      h += '<div class="mobile-item mobile-noise-item" data-key="'+escapeHtml(key)+'">';
+      h += '<div class="mobile-item-subject">'+escapeHtml(key)+'</div>';
+      h += '<div class="mobile-item-meta">'+emailData.noise[key].length+' senders</div>';
+      h += '</div>';
+    });
+    h += '</div>';
+
+    ml.innerHTML = h;
+
+    ml.querySelectorAll('.mobile-item[data-id]').forEach(function(el) {
+      el.addEventListener('click', function() {
+        var id = el.dataset.id;
+        var ring = el.dataset.ring;
+        var all = emailData.actNow.concat(emailData.today, emailData.readLater);
+        var email = all.find(function(e) { return e.id === id; });
+        if (email) selectNode(el, email, ring);
+      });
+    });
+
+    ml.querySelectorAll('.mobile-noise-item').forEach(function(el) {
+      el.addEventListener('click', function() {
+        selectNoiseSegment(el, el.dataset.key);
+      });
+    });
+  }
+
+  /* ── Resize ─────────────────────────────────── */
+  var resizeTimer;
+  window.addEventListener('resize', function() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(positionAll, 50);
+  });
+
+  /* ── Init ───────────────────────────────────── */
+  requestAnimationFrame(function() {
+    requestAnimationFrame(function() {
+      positionAll();
+      buildMobileList();
+      animateEntrance();
+    });
+  });
+
+})();
+</script>
+</body>
+</html>

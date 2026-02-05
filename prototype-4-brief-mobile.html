@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Morning Brief - Mobile Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================
+   DESIGN TOKENS
+   ============================================ */
+:root {
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #F7F7F8;
+  --bg-tertiary: #EDEDF0;
+  --bg-hover: #F0F0F2;
+  --text-primary: #1A1A1E;
+  --text-secondary: #6B6B76;
+  --text-tertiary: #9D9DA8;
+  --text-inverse: #FFFFFF;
+  --border-light: #E5E5EA;
+  --border-medium: #D1D1D6;
+  --border-heavy: #B0B0B8;
+  --badge-bg: #3A3A3F;
+  --badge-text: #FFFFFF;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 2px 8px rgba(0,0,0,0.06);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,0.08);
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --chat-height: 55vh;
+}
+
+/* ============================================
+   RESET & BASE
+   ============================================ */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  padding-bottom: calc(80px + var(--safe-bottom));
+  transition: overflow 0.1s;
+}
+
+body.chat-open {
+  overflow: hidden;
+}
+
+/* ============================================
+   MAIN CONTENT
+   ============================================ */
+.main-content {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 16px;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* ============================================
+   MASTHEAD
+   ============================================ */
+.masthead {
+  text-align: center;
+  padding: 20px 0 16px;
+  border-bottom: 2px solid var(--text-primary);
+  margin-bottom: 16px;
+}
+
+.masthead-date {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.masthead-title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+
+.masthead-subtitle {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  margin-top: 4px;
+}
+
+.masthead-rule {
+  height: 1px;
+  background: var(--border-medium);
+  margin-top: 12px;
+}
+
+/* ============================================
+   SECTION BASE
+   ============================================ */
+.section {
+  margin-bottom: 20px;
+  transition: opacity 0.4s ease, filter 0.4s ease, transform 0.3s ease;
+}
+
+.section.dimmed {
+  opacity: 0.12;
+  filter: grayscale(1);
+  pointer-events: none;
+}
+
+.section.highlighted {
+  position: relative;
+}
+
+.section.highlighted::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  background: var(--badge-bg);
+  border-radius: 2px;
+  animation: highlightPulse 0.6s ease;
+}
+
+@keyframes highlightPulse {
+  0% { opacity: 0; transform: scaleY(0.5); }
+  50% { opacity: 1; transform: scaleY(1.05); }
+  100% { opacity: 1; transform: scaleY(1); }
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.section-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.section-count {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  background: var(--bg-tertiary);
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+}
+
+/* ============================================
+   HEADLINES
+   ============================================ */
+.headline-card {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow-sm);
+  transition: opacity 0.4s ease, filter 0.4s ease;
+}
+
+.headline-card.dimmed {
+  opacity: 0.12;
+  filter: grayscale(1);
+}
+
+.headline-card.highlighted {
+  border-left: 3px solid var(--badge-bg);
+  animation: cardPulse 0.6s ease;
+}
+
+@keyframes cardPulse {
+  0%, 100% { box-shadow: var(--shadow-sm); }
+  50% { box-shadow: 0 0 0 3px rgba(58,58,63,0.12); }
+}
+
+.headline-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.headline-badge {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--badge-bg);
+  color: var(--badge-text);
+}
+
+.headline-badge.completed {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+.headline-badge.confirmed {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+.headline-source {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.headline-time {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.headline-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  margin-bottom: 4px;
+  color: var(--text-primary);
+}
+
+.headline-deck {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.headline-detail {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-light);
+}
+
+/* ============================================
+   FAMILY REPORT
+   ============================================ */
+.family-card {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow-sm);
+  transition: opacity 0.4s ease, filter 0.4s ease;
+}
+
+.family-card.dimmed {
+  opacity: 0.12;
+  filter: grayscale(1);
+}
+
+.family-card.highlighted {
+  border-left: 3px solid var(--badge-bg);
+  animation: cardPulse 0.6s ease;
+}
+
+.family-name {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.family-summary {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.family-detail {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-light);
+  line-height: 1.5;
+}
+
+/* ============================================
+   READING CARDS (HORIZONTAL SCROLL)
+   ============================================ */
+.reading-scroll {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 8px;
+  margin: 0 -16px;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.reading-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.reading-card {
+  flex: 0 0 240px;
+  scroll-snap-align: start;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  box-shadow: var(--shadow-sm);
+  transition: opacity 0.4s ease, filter 0.4s ease;
+}
+
+.reading-card.dimmed {
+  opacity: 0.12;
+  filter: grayscale(1);
+}
+
+.reading-card.highlighted {
+  border-left: 3px solid var(--badge-bg);
+  animation: cardPulse 0.6s ease;
+}
+
+.reading-source {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  margin-bottom: 4px;
+}
+
+.reading-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  margin-bottom: 6px;
+  color: var(--text-primary);
+}
+
+.reading-relevance {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.relevance-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--badge-bg);
+}
+
+.relevance-dot.medium {
+  background: var(--border-heavy);
+}
+
+/* ============================================
+   LOGISTICS CHECKLIST
+   ============================================ */
+.logistics-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-light);
+  transition: opacity 0.4s ease, filter 0.4s ease;
+}
+
+.logistics-item.dimmed {
+  opacity: 0.12;
+  filter: grayscale(1);
+}
+
+.logistics-item.highlighted {
+  border-left: 3px solid var(--badge-bg);
+  padding-left: 8px;
+  animation: cardPulse 0.6s ease;
+}
+
+.logistics-item:last-child {
+  border-bottom: none;
+}
+
+.logistics-status {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.logistics-status.delivered {
+  background: var(--badge-bg);
+  color: var(--badge-text);
+}
+
+.logistics-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.logistics-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.logistics-detail {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+/* ============================================
+   UPCOMING DATES
+   ============================================ */
+.upcoming-item {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-light);
+  align-items: baseline;
+  transition: opacity 0.4s ease, filter 0.4s ease;
+}
+
+.upcoming-item.dimmed {
+  opacity: 0.12;
+  filter: grayscale(1);
+}
+
+.upcoming-item.highlighted {
+  border-left: 3px solid var(--badge-bg);
+  padding-left: 8px;
+  animation: cardPulse 0.6s ease;
+}
+
+.upcoming-item:last-child {
+  border-bottom: none;
+}
+
+.upcoming-date {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-width: 52px;
+}
+
+.upcoming-desc {
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.upcoming-note {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+/* ============================================
+   SUBSCRIPTIONS
+   ============================================ */
+.sub-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 13px;
+}
+
+.sub-row:last-child {
+  border-bottom: none;
+}
+
+.sub-name {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.sub-detail {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.sub-savings {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+/* ============================================
+   ARCHIVED
+   ============================================ */
+.archived-summary {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.archived-count {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.archived-label {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  margin-bottom: 8px;
+}
+
+.archived-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.archived-tag {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+/* ============================================
+   CHAT TOGGLE BUTTON
+   ============================================ */
+.chat-toggle {
+  position: fixed;
+  bottom: calc(20px + var(--safe-bottom));
+  right: 20px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  border: none;
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  transition: transform 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chat-toggle:hover {
+  transform: scale(1.05);
+}
+
+.chat-toggle:active {
+  transform: scale(0.95);
+}
+
+.chat-toggle.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.8);
+}
+
+.chat-toggle .unread-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #8E8E93;
+  border: 2px solid var(--badge-bg);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.chat-toggle .unread-dot.visible {
+  opacity: 1;
+}
+
+/* ============================================
+   CHAT DRAWER
+   ============================================ */
+.chat-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.3);
+  z-index: 999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.chat-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.chat-drawer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: var(--chat-height);
+  max-height: 80vh;
+  background: rgba(30, 30, 34, 0.92);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  backdrop-filter: blur(40px) saturate(180%);
+  border-radius: 16px 16px 0 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(100%);
+  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  padding-bottom: var(--safe-bottom);
+}
+
+.chat-drawer.open {
+  transform: translateY(0);
+}
+
+.chat-handle {
+  width: 36px;
+  height: 4px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 2px;
+  margin: 8px auto 0;
+  flex-shrink: 0;
+}
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px 8px;
+  flex-shrink: 0;
+}
+
+.chat-header-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.9);
+}
+
+.chat-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.12);
+  border: none;
+  color: rgba(255,255,255,0.6);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chat-close:active {
+  background: rgba(255,255,255,0.2);
+}
+
+/* Chat Messages */
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chat-messages::-webkit-scrollbar {
+  width: 0;
+}
+
+.chat-msg {
+  max-width: 88%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  animation: msgAppear 0.3s ease;
+}
+
+@keyframes msgAppear {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.chat-msg.user {
+  align-self: flex-end;
+  background: rgba(255,255,255,0.18);
+  color: rgba(255,255,255,0.95);
+  border-bottom-right-radius: 4px;
+}
+
+.chat-msg.brief {
+  align-self: flex-start;
+  background: rgba(255,255,255,0.08);
+  color: rgba(255,255,255,0.85);
+  border-bottom-left-radius: 4px;
+}
+
+.chat-msg.brief strong {
+  color: rgba(255,255,255,0.95);
+  font-weight: 600;
+}
+
+.chat-msg .action-card {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 8px;
+  border-left: 2px solid rgba(255,255,255,0.25);
+  font-size: 12px;
+  color: rgba(255,255,255,0.6);
+}
+
+.chat-msg .action-card .action-icon {
+  margin-right: 4px;
+}
+
+.chat-msg ul {
+  margin: 6px 0 2px 0;
+  padding-left: 16px;
+}
+
+.chat-msg li {
+  margin-bottom: 3px;
+}
+
+.typing-indicator {
+  align-self: flex-start;
+  padding: 10px 18px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 16px;
+  border-bottom-left-radius: 4px;
+  display: none;
+  gap: 4px;
+  align-items: center;
+}
+
+.typing-indicator.visible {
+  display: flex;
+}
+
+.typing-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.4);
+  animation: typingBounce 1.2s infinite;
+}
+
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes typingBounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* Quick Action Chips */
+.chat-chips {
+  display: flex;
+  gap: 6px;
+  padding: 6px 16px;
+  overflow-x: auto;
+  flex-shrink: 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chat-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chat-chip {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.7);
+  font-size: 12px;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.chat-chip:active {
+  background: rgba(255,255,255,0.18);
+}
+
+/* Chat Input Bar */
+.chat-input-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 8px 16px;
+  flex-shrink: 0;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+
+.chat-input {
+  flex: 1;
+  padding: 10px 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.95);
+  font-size: 14px;
+  font-family: var(--font-sans);
+  outline: none;
+  -webkit-appearance: none;
+}
+
+.chat-input::placeholder {
+  color: rgba(255,255,255,0.3);
+}
+
+.chat-input:focus {
+  border-color: rgba(255,255,255,0.25);
+  background: rgba(255,255,255,0.08);
+}
+
+.chat-send {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.15);
+  border: none;
+  color: rgba(255,255,255,0.7);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s ease;
+}
+
+.chat-send:active {
+  background: rgba(255,255,255,0.25);
+}
+
+.chat-send.has-text {
+  background: rgba(255,255,255,0.25);
+  color: rgba(255,255,255,0.95);
+}
+
+/* Welcome message in chat */
+.chat-welcome {
+  text-align: center;
+  padding: 16px 20px;
+  color: rgba(255,255,255,0.4);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.chat-welcome strong {
+  display: block;
+  font-size: 14px;
+  color: rgba(255,255,255,0.6);
+  margin-bottom: 4px;
+}
+
+/* ============================================
+   DESKTOP: SIDEBAR LAYOUT (>720px)
+   ============================================ */
+@media (min-width: 721px) {
+  body {
+    padding-bottom: 24px;
+  }
+
+  body.chat-open {
+    overflow: auto;
+  }
+
+  body.chat-open .main-content {
+    margin-right: 416px;
+  }
+
+  .chat-overlay {
+    display: none !important;
+  }
+
+  .chat-drawer {
+    width: 400px;
+    left: auto;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    height: 100vh;
+    max-height: 100vh;
+    border-radius: 0;
+    transform: translateX(100%);
+    border-left: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .chat-drawer.open {
+    transform: translateX(0);
+  }
+
+  .chat-handle {
+    display: none;
+  }
+
+  .chat-toggle {
+    bottom: 24px;
+    right: 24px;
+  }
+
+  .main-content {
+    transition: margin-right 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+}
+
+/* ============================================
+   ANIMATIONS
+   ============================================ */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+</style>
+</head>
+<body>
+
+<!-- ========================================
+     MAIN CONTENT
+     ======================================== -->
+<div class="main-content" id="mainContent">
+
+  <!-- Masthead -->
+  <header class="masthead">
+    <div class="masthead-date">Tuesday, February 4, 2025</div>
+    <h1 class="masthead-title">The Morning Brief</h1>
+    <div class="masthead-subtitle">3 headlines &middot; 3 family updates &middot; 5 reads &middot; 72 archived</div>
+    <div class="masthead-rule"></div>
+  </header>
+
+  <!-- ====== HEADLINES ====== -->
+  <section class="section" data-section="headlines" id="sec-headlines">
+    <div class="section-header">
+      <span class="section-label">Headlines</span>
+      <span class="section-count">3</span>
+    </div>
+
+    <div class="headline-card" data-topic="anne jennie camp" data-tags="co-parenting trello camp-gallahue action-required">
+      <div class="headline-meta">
+        <span class="headline-badge">Action Required</span>
+        <span class="headline-source">Trello</span>
+        <span class="headline-time">9:45 AM</span>
+      </div>
+      <div class="headline-title">Anne Needs Your Input on Summer Camp Logistics</div>
+      <div class="headline-deck">Co-parenting coordination &mdash; pickup/dropoff schedule for Camp Gallahue Session 2</div>
+      <div class="headline-detail">Packing list, health forms, pickup schedule (M/W/F or T/Th), extended day Fridays. Jennie &rarr; Camp Gallahue June 15-26.</div>
+    </div>
+
+    <div class="headline-card" data-topic="piper" data-tags="pediatrician health completed">
+      <div class="headline-meta">
+        <span class="headline-badge completed">Completed</span>
+        <span class="headline-source">Guardian Pediatrics</span>
+        <span class="headline-time">8:15 AM</span>
+      </div>
+      <div class="headline-title">Piper's Pediatrician Visit: All Clear</div>
+      <div class="headline-deck">10:30 AM with Dr. McKeever. Piper (~12 mo). Sleep issues remain an active concern.</div>
+    </div>
+
+    <div class="headline-card" data-topic="jennie camp" data-tags="girl-scouts camp-gallahue confirmed registration">
+      <div class="headline-meta">
+        <span class="headline-badge confirmed">Confirmed</span>
+        <span class="headline-source">Girl Scouts</span>
+        <span class="headline-time">9:22 AM</span>
+      </div>
+      <div class="headline-title">Girl Scout Summer Camp Registration</div>
+      <div class="headline-deck">Camp Gallahue Session 2: June 15-26. Balance $550 due May 1.</div>
+      <div class="headline-detail">Jennie (8, 3rd grade). Session confirmed.</div>
+    </div>
+  </section>
+
+  <!-- ====== FAMILY REPORT ====== -->
+  <section class="section" data-section="family" id="sec-family">
+    <div class="section-header">
+      <span class="section-label">Family Report</span>
+      <span class="section-count">3</span>
+    </div>
+
+    <div class="family-card" data-topic="piper" data-tags="daycare lilly-family-center naps meals supplies">
+      <div class="family-name">Piper's Day at Pathfinders</div>
+      <div class="family-summary">6h 47m at Lilly Family Center. 2 naps (1h 29m total). 4 meals. 2 wet diapers. Supplies needed.</div>
+      <div class="family-detail">
+        <strong>Naps:</strong> 9:45-10:32 AM (47 min) &middot; 1:15-1:57 PM (42 min)<br>
+        <strong>Meals:</strong> oatmeal + banana (all), crackers + cheese (most), pasta + peas (some), yogurt (all)<br>
+        <strong>Needs:</strong> diapers size 4, backup outfit, labeled bottles
+      </div>
+    </div>
+
+    <div class="family-card" data-topic="jennie" data-tags="brownie troop-3728 cookie fair-play">
+      <div class="family-name">Brownie Troop 3728 Recap</div>
+      <div class="family-summary">CFI School 27 makeup meeting. Fair Play badge complete. Cookie booth sales start Feb 15.</div>
+      <div class="family-detail">
+        <strong>Leader:</strong> Christie Davis<br>
+        <strong>Cookie season:</strong> Booth sales begin Feb 15 &mdash; 2 shifts per girl required.
+      </div>
+    </div>
+
+    <div class="family-card" data-topic="theo" data-tags="seesaw managebac isi kindergarten outdoor amazon waterproof">
+      <div class="family-name">Theo's Class Update</div>
+      <div class="family-summary">1 new Seesaw post. ManageBac message from Claudia Rodriguez: outdoor activities this week, weather-appropriate clothing needed.</div>
+      <div class="family-detail">
+        <strong>School:</strong> ISI (IB PYP Spanish A), Kindergarten<br>
+        <strong>Action:</strong> Amazon waterproof boots &amp; mittens arriving Feb 5-6. Conferences open next week.
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== READING ====== -->
+  <section class="section" data-section="reading" id="sec-reading">
+    <div class="section-header">
+      <span class="section-label">Worth Reading</span>
+      <span class="section-count">5</span>
+    </div>
+
+    <div class="reading-scroll">
+      <div class="reading-card" data-tags="ai board-game every">
+        <div class="reading-source">Every</div>
+        <div class="reading-title">We Trained AI on a Board Game</div>
+        <div class="reading-relevance"><span class="relevance-dot"></span> High relevance</div>
+      </div>
+      <div class="reading-card" data-tags="ai product-sense lenny">
+        <div class="reading-source">Lenny's Newsletter</div>
+        <div class="reading-title">How to Build AI Product Sense</div>
+        <div class="reading-relevance"><span class="relevance-dot"></span> High relevance</div>
+      </div>
+      <div class="reading-card" data-tags="ai deepfake seeing-believing">
+        <div class="reading-source">Life With Machines</div>
+        <div class="reading-title">Seeing Is No Longer Believing</div>
+        <div class="reading-relevance"><span class="relevance-dot"></span> High relevance</div>
+      </div>
+      <div class="reading-card" data-tags="ai spotify platformer">
+        <div class="reading-source">Platformer</div>
+        <div class="reading-title">How a New AI Tool Fixed My Spotify Problem</div>
+        <div class="reading-relevance"><span class="relevance-dot medium"></span> Medium relevance</div>
+      </div>
+      <div class="reading-card" data-tags="ai investing phylo a16z">
+        <div class="reading-source">a16z</div>
+        <div class="reading-title">Investing in Phylo</div>
+        <div class="reading-relevance"><span class="relevance-dot medium"></span> Medium relevance</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== LOGISTICS ====== -->
+  <section class="section" data-section="logistics" id="sec-logistics">
+    <div class="section-header">
+      <span class="section-label">Logistics</span>
+      <span class="section-count">4</span>
+    </div>
+
+    <div class="logistics-item" data-tags="instacart meijer groceries delivery" data-topic="delivery">
+      <span class="logistics-status delivered">Delivered</span>
+      <div class="logistics-info">
+        <div class="logistics-title">Instacart &mdash; Meijer</div>
+        <div class="logistics-detail">23 items &middot; $127.43</div>
+      </div>
+    </div>
+
+    <div class="logistics-item" data-tags="doordash papa-johns delivery eric" data-topic="delivery">
+      <span class="logistics-status delivered">Delivered</span>
+      <div class="logistics-info">
+        <div class="logistics-title">DoorDash &mdash; Papa Johns</div>
+        <div class="logistics-detail">Ordered by Eric &middot; DashPass saved $4.99</div>
+      </div>
+    </div>
+
+    <div class="logistics-item" data-tags="doordash flower-child delivery jason" data-topic="delivery">
+      <span class="logistics-status delivered">Delivered</span>
+      <div class="logistics-info">
+        <div class="logistics-title">DoorDash &mdash; Flower Child</div>
+        <div class="logistics-detail">Ordered by Jason &middot; DashPass saved $5.99</div>
+      </div>
+    </div>
+
+    <div class="logistics-item" data-tags="amazon waterproof boots mittens" data-topic="theo delivery">
+      <span class="logistics-status">Shipping</span>
+      <div class="logistics-info">
+        <div class="logistics-title">Amazon &mdash; N'Ice Caps Waterproof Boots & Mittens</div>
+        <div class="logistics-detail">Arriving Feb 5-6</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== UPCOMING ====== -->
+  <section class="section" data-section="upcoming" id="sec-upcoming">
+    <div class="section-header">
+      <span class="section-label">Upcoming Dates</span>
+      <span class="section-count">3</span>
+    </div>
+
+    <div class="upcoming-item" data-topic="jennie" data-tags="cookie brownie troop-3728">
+      <div class="upcoming-date">Feb 15</div>
+      <div>
+        <div class="upcoming-desc">Cookie booth sales begin</div>
+        <div class="upcoming-note">Troop 3728 &mdash; Jennie needs 2 shifts</div>
+      </div>
+    </div>
+
+    <div class="upcoming-item" data-tags="moth storytelling sf">
+      <div class="upcoming-date">Mar 15</div>
+      <div>
+        <div class="upcoming-desc">The Moth SF StorySlam</div>
+        <div class="upcoming-note">4 tickets: Matt, Chris, Kortni, Pat</div>
+      </div>
+    </div>
+
+    <div class="upcoming-item" data-topic="jennie camp" data-tags="camp-gallahue payment">
+      <div class="upcoming-date">May 1</div>
+      <div>
+        <div class="upcoming-desc">Camp Gallahue balance due</div>
+        <div class="upcoming-note">$550 &mdash; Jennie, Session 2</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== SUBSCRIPTIONS ====== -->
+  <section class="section" data-section="subscriptions" id="sec-subscriptions">
+    <div class="section-header">
+      <span class="section-label">Subscriptions</span>
+    </div>
+
+    <div class="sub-row" data-tags="dashpass doordash">
+      <div>
+        <div class="sub-name">DashPass</div>
+        <div class="sub-detail">$96/yr</div>
+      </div>
+      <div class="sub-savings">Saved $9.98 today</div>
+    </div>
+
+    <div class="sub-row" data-tags="instacart-plus instacart">
+      <div>
+        <div class="sub-name">Instacart+</div>
+        <div class="sub-detail">$99/yr</div>
+      </div>
+      <div class="sub-savings">1 order today</div>
+    </div>
+  </section>
+
+  <!-- ====== AUTO-ARCHIVED ====== -->
+  <section class="section" data-section="archived" id="sec-archived">
+    <div class="section-header">
+      <span class="section-label">Auto-Archived</span>
+    </div>
+
+    <div class="archived-summary">
+      <div class="archived-count">72</div>
+      <div class="archived-label">emails filtered &amp; filed</div>
+      <div class="archived-tags">
+        <span class="archived-tag">Political (8)</span>
+        <span class="archived-tag">Retail (24)</span>
+        <span class="archived-tag">Streaming (6)</span>
+        <span class="archived-tag">Newsletters (18)</span>
+        <span class="archived-tag">Courses (8)</span>
+        <span class="archived-tag">Apps (8)</span>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /main-content -->
+
+<!-- ========================================
+     CHAT TOGGLE BUTTON
+     ======================================== -->
+<button class="chat-toggle" id="chatToggle" aria-label="Open chat">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+  </svg>
+  <span class="unread-dot" id="unreadDot"></span>
+</button>
+
+<!-- ========================================
+     CHAT OVERLAY (mobile)
+     ======================================== -->
+<div class="chat-overlay" id="chatOverlay"></div>
+
+<!-- ========================================
+     CHAT DRAWER
+     ======================================== -->
+<div class="chat-drawer" id="chatDrawer">
+  <div class="chat-handle"></div>
+
+  <div class="chat-header">
+    <span class="chat-header-title">Ask your Brief</span>
+    <button class="chat-close" id="chatClose" aria-label="Close chat">&times;</button>
+  </div>
+
+  <div class="chat-messages" id="chatMessages">
+    <div class="chat-welcome">
+      <strong>Your Brief is ready to talk.</strong>
+      Ask about today's emails, your kids, upcoming dates, or say "what needs my attention?" to focus.
+    </div>
+  </div>
+
+  <div class="typing-indicator" id="typingIndicator">
+    <span class="typing-dot"></span>
+    <span class="typing-dot"></span>
+    <span class="typing-dot"></span>
+  </div>
+
+  <div class="chat-chips" id="chatChips">
+    <button class="chat-chip" data-query="What needs my attention?">What needs my attention?</button>
+    <button class="chat-chip" data-query="Tell me about Theo">Tell me about Theo</button>
+    <button class="chat-chip" data-query="Hide noise">Hide noise</button>
+    <button class="chat-chip" data-query="How did Piper sleep?">Piper's sleep data</button>
+  </div>
+
+  <div class="chat-input-bar">
+    <input type="text" class="chat-input" id="chatInput" placeholder="Ask your Brief..." autocomplete="off">
+    <button class="chat-send" id="chatSend" aria-label="Send">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- ========================================
+     JAVASCRIPT ENGINE
+     ======================================== -->
+<script>
+(function() {
+  'use strict';
+
+  // ==========================================
+  // DOM REFERENCES
+  // ==========================================
+  const chatToggle = document.getElementById('chatToggle');
+  const chatDrawer = document.getElementById('chatDrawer');
+  const chatOverlay = document.getElementById('chatOverlay');
+  const chatClose = document.getElementById('chatClose');
+  const chatMessages = document.getElementById('chatMessages');
+  const chatInput = document.getElementById('chatInput');
+  const chatSend = document.getElementById('chatSend');
+  const chatChips = document.getElementById('chatChips');
+  const typingIndicator = document.getElementById('typingIndicator');
+  const unreadDot = document.getElementById('unreadDot');
+  const body = document.body;
+
+  let chatIsOpen = false;
+  let hasUnread = false;
+  let firstChipsUsed = false;
+
+  // ==========================================
+  // CHAT OPEN / CLOSE
+  // ==========================================
+  function openChat() {
+    chatIsOpen = true;
+    chatDrawer.classList.add('open');
+    chatOverlay.classList.add('open');
+    chatToggle.classList.add('hidden');
+    body.classList.add('chat-open');
+    hasUnread = false;
+    unreadDot.classList.remove('visible');
+    setTimeout(() => chatInput.focus(), 400);
+  }
+
+  function closeChat() {
+    chatIsOpen = false;
+    chatDrawer.classList.remove('open');
+    chatOverlay.classList.remove('open');
+    chatToggle.classList.remove('hidden');
+    body.classList.remove('chat-open');
+    chatInput.blur();
+  }
+
+  chatToggle.addEventListener('click', openChat);
+  chatClose.addEventListener('click', closeChat);
+  chatOverlay.addEventListener('click', closeChat);
+
+  // ==========================================
+  // SEND MESSAGE
+  // ==========================================
+  function sendMessage(text) {
+    if (!text || !text.trim()) return;
+    text = text.trim();
+
+    // Remove welcome message
+    const welcome = chatMessages.querySelector('.chat-welcome');
+    if (welcome) welcome.remove();
+
+    // Add user message
+    addMessage(text, 'user');
+
+    // Clear input
+    chatInput.value = '';
+    chatSend.classList.remove('has-text');
+
+    // Show typing
+    showTyping();
+
+    // Process after delay
+    const delay = 400 + Math.random() * 400;
+    setTimeout(() => {
+      hideTyping();
+      const response = processQuery(text);
+      addMessage(response.html, 'brief', true);
+
+      // Execute view actions
+      if (response.action) {
+        setTimeout(() => executeAction(response.action), 300);
+      }
+
+      // Update chips
+      updateChips(response.followUpChips || getDefaultChips());
+
+      // Scroll to bottom of messages
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      // If chat is closed, show unread dot
+      if (!chatIsOpen) {
+        hasUnread = true;
+        unreadDot.classList.add('visible');
+      }
+    }, delay);
+  }
+
+  chatSend.addEventListener('click', () => sendMessage(chatInput.value));
+  chatInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') sendMessage(chatInput.value);
+  });
+  chatInput.addEventListener('input', () => {
+    chatSend.classList.toggle('has-text', chatInput.value.trim().length > 0);
+  });
+
+  // Chip clicks
+  chatChips.addEventListener('click', (e) => {
+    const chip = e.target.closest('.chat-chip');
+    if (!chip) return;
+    const query = chip.dataset.query;
+    if (query) {
+      sendMessage(query);
+      firstChipsUsed = true;
+    }
+  });
+
+  // ==========================================
+  // MESSAGE RENDERING
+  // ==========================================
+  function addMessage(content, type, isHtml) {
+    const el = document.createElement('div');
+    el.className = 'chat-msg ' + type;
+    if (isHtml) {
+      el.innerHTML = content;
+    } else {
+      el.textContent = content;
+    }
+    chatMessages.appendChild(el);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function showTyping() {
+    typingIndicator.classList.add('visible');
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function hideTyping() {
+    typingIndicator.classList.remove('visible');
+  }
+
+  // ==========================================
+  // CHIP MANAGEMENT
+  // ==========================================
+  function updateChips(chips) {
+    chatChips.innerHTML = '';
+    chips.forEach(c => {
+      const btn = document.createElement('button');
+      btn.className = 'chat-chip';
+      btn.dataset.query = c;
+      btn.textContent = c;
+      chatChips.appendChild(btn);
+    });
+  }
+
+  function getDefaultChips() {
+    return ['What needs my attention?', 'Show all', 'Tell me about Theo', 'What\'s coming up?'];
+  }
+
+  // ==========================================
+  // FORMAT HELPERS
+  // ==========================================
+  function fmt(text) {
+    // Bold
+    text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    // Bullet lists: lines starting with "- "
+    const lines = text.split('\n');
+    let html = '';
+    let inList = false;
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (trimmed.startsWith('- ')) {
+        if (!inList) { html += '<ul>'; inList = true; }
+        html += '<li>' + trimmed.slice(2) + '</li>';
+      } else {
+        if (inList) { html += '</ul>'; inList = false; }
+        if (trimmed === '') {
+          html += '<br>';
+        } else {
+          html += trimmed + '<br>';
+        }
+      }
+    }
+    if (inList) html += '</ul>';
+    // Clean trailing <br>
+    html = html.replace(/(<br>)+$/, '');
+    return html;
+  }
+
+  function actionCard(text) {
+    return '<div class="action-card"><span class="action-icon">&#9656;</span> ' + text + '</div>';
+  }
+
+  // ==========================================
+  // VIEW ACTIONS
+  // ==========================================
+  function executeAction(action) {
+    switch (action.type) {
+      case 'highlight':
+        clearEffects();
+        highlightTopics(action.topics || []);
+        if (action.scrollTo) scrollToSection(action.scrollTo);
+        break;
+      case 'focus':
+        clearEffects();
+        focusSections(action.sections || []);
+        if (action.scrollTo) scrollToSection(action.scrollTo);
+        break;
+      case 'hide':
+        hideSections(action.sections || []);
+        break;
+      case 'dim-except':
+        clearEffects();
+        dimExcept(action.sections || []);
+        if (action.scrollTo) scrollToSection(action.scrollTo);
+        break;
+      case 'scroll':
+        if (action.scrollTo) scrollToSection(action.scrollTo);
+        break;
+      case 'reset':
+        clearEffects();
+        break;
+    }
+  }
+
+  function clearEffects() {
+    document.querySelectorAll('.dimmed').forEach(el => el.classList.remove('dimmed'));
+    document.querySelectorAll('.highlighted').forEach(el => el.classList.remove('highlighted'));
+  }
+
+  function highlightTopics(topics) {
+    // Dim everything first
+    document.querySelectorAll('.section').forEach(s => s.classList.add('dimmed'));
+    document.querySelectorAll('.headline-card, .family-card, .logistics-item, .upcoming-item, .reading-card').forEach(el => {
+      el.classList.add('dimmed');
+    });
+
+    // Un-dim and highlight matching elements
+    topics.forEach(topic => {
+      document.querySelectorAll('[data-topic]').forEach(el => {
+        const t = el.getAttribute('data-topic') || '';
+        if (t.toLowerCase().includes(topic.toLowerCase())) {
+          el.classList.remove('dimmed');
+          el.classList.add('highlighted');
+          // Also un-dim parent section
+          const parentSection = el.closest('.section');
+          if (parentSection) parentSection.classList.remove('dimmed');
+        }
+      });
+    });
+  }
+
+  function focusSections(sectionNames) {
+    document.querySelectorAll('.section').forEach(s => {
+      const name = s.getAttribute('data-section');
+      if (!sectionNames.includes(name)) {
+        s.classList.add('dimmed');
+      } else {
+        s.classList.remove('dimmed');
+        s.classList.add('highlighted');
+      }
+    });
+  }
+
+  function dimExcept(sectionNames) {
+    document.querySelectorAll('.section').forEach(s => {
+      const name = s.getAttribute('data-section');
+      if (!sectionNames.includes(name)) {
+        s.classList.add('dimmed');
+      } else {
+        s.classList.remove('dimmed');
+      }
+    });
+  }
+
+  function hideSections(sectionNames) {
+    sectionNames.forEach(name => {
+      const sec = document.querySelector('[data-section="' + name + '"]');
+      if (sec) {
+        sec.classList.add('dimmed');
+      }
+    });
+  }
+
+  function scrollToSection(sectionId) {
+    const el = document.getElementById(sectionId);
+    if (el) {
+      setTimeout(() => {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 150);
+    }
+  }
+
+  // ==========================================
+  // CONVERSATIONAL AI ENGINE
+  // ==========================================
+  const PATTERNS = [
+    { match: /camp.*(balance|due|pay|cost|how much)/i, handler: 'campBalance' },
+    { match: /piper.*(eat|ate|food|meal|lunch|breakfast|snack|dinner)/i, handler: 'piperMeals' },
+    { match: /piper.*(sleep|nap|rest|slept)/i, handler: 'piperSleep' },
+    { match: /(delivery|doordash|instacart|spend|spent|cost.*today|how much.*today)/i, handler: 'deliverySpend' },
+    { match: /(coming up|upcoming|calendar|schedule|this month|what.*month)/i, handler: 'upcoming' },
+    { match: /(about|who is|tell me about)\s*theo/i, handler: 'aboutTheo' },
+    { match: /(about|who is|tell me about)\s*anne/i, handler: 'aboutAnne' },
+    { match: /(about|who is|tell me about)\s*piper/i, handler: 'aboutPiper' },
+    { match: /(about|who is|tell me about)\s*jennie/i, handler: 'aboutJennie' },
+    { match: /amazon.*(relate|connect|school|theo|why)/i, handler: 'amazonSchool' },
+    { match: /anne.*(need|want|waiting|respond|reply|expect)/i, handler: 'anneNeeds' },
+    { match: /(action|attention|urgent|do now|need me|needs me|what should i|what do i need)/i, handler: 'showActions' },
+    { match: /hide.*(noise|archive|junk|clutter)/i, handler: 'hideNoise' },
+    { match: /(show.*(all|everything)|reset|clear|restore)/i, handler: 'resetView' },
+    { match: /focus.*(family|kid)/i, handler: 'focusFamily' },
+    { match: /(read|article|newsletter|worth reading|what.*read)/i, handler: 'showReading' },
+    { match: /show.*theo|everything.*theo/i, handler: 'highlightTheo' },
+    { match: /show.*jennie|everything.*jennie/i, handler: 'highlightJennie' },
+    { match: /show.*piper|everything.*piper/i, handler: 'highlightPiper' },
+    { match: /theo/i, handler: 'highlightTheo' },
+    { match: /jennie|brownie|scout|cookie/i, handler: 'highlightJennie' },
+    { match: /piper(?!.*sleep)(?!.*eat)(?!.*food)(?!.*nap)(?!.*meal)/i, handler: 'highlightPiper' },
+    { match: /.*/, handler: 'fallback' }
+  ];
+
+  const HANDLERS = {
+    campBalance: function() {
+      return {
+        html: fmt("Camp Gallahue balance of **$550** is due **May 1**. This is for Jennie's Session 2 (June 15-26).\n\nThe Trello 'Kids Stuff' board with co-parent Anne has the planning thread. Anne asked you to handle the packing list while she takes care of health forms."),
+        action: { type: 'highlight', topics: ['camp', 'jennie'], scrollTo: 'sec-upcoming' },
+        followUpChips: ['What does Anne need?', 'Show all about Jennie', 'Show all', 'What\'s coming up?']
+      };
+    },
+
+    piperMeals: function() {
+      return {
+        html: fmt("According to Piper's daily report from Lilly Family Center:\n- Breakfast: oatmeal + banana **(ate all)**\n- AM snack: crackers + cheese **(ate most)**\n- Lunch: pasta + peas **(ate some)**\n- PM snack: yogurt **(ate all)**\n\nShe had **4 meals** total. Supplies note: **diapers (size 4) running low** &mdash; backup outfit and labeled bottles also needed."),
+        action: { type: 'highlight', topics: ['piper'], scrollTo: 'sec-family' },
+        followUpChips: ['How did Piper sleep?', 'Tell me about Piper', 'Show all', 'What needs my attention?']
+      };
+    },
+
+    piperSleep: function() {
+      return {
+        html: fmt("At daycare today, Piper slept **1h 29m total** across 2 naps:\n- Nap 1: 9:45-10:32 AM (47 min) &mdash; settled quickly\n- Nap 2: 1:15-1:57 PM (42 min) &mdash; fussed briefly, fell asleep in ~5 min\n\nNote: Her pediatrician visit today (Dr. McKeever) was all clear, but sleep issues remain an active concern. This daycare sleep data is relevant if you're still researching sleep consultants."),
+        action: { type: 'highlight', topics: ['piper'], scrollTo: 'sec-family' },
+        followUpChips: ['What did Piper eat?', 'Tell me about Piper', 'Show all', 'What needs my attention?']
+      };
+    },
+
+    deliverySpend: function() {
+      return {
+        html: fmt("Today's delivery spend:\n- **Instacart (Meijer):** $127.43 &mdash; 23 items, delivered\n- **DoorDash (Papa Johns):** ordered by Eric &mdash; DashPass saved $4.99\n- **DoorDash (Flower Child):** ordered by Jason &mdash; DashPass saved $5.99\n\nDashPass saved **$9.98** across 2 DoorDash orders. Instacart+ waived the delivery fee on the Meijer order."),
+        action: { type: 'highlight', topics: ['delivery'], scrollTo: 'sec-logistics' },
+        followUpChips: ['Show all logistics', 'What\'s coming up?', 'Show all', 'What needs my attention?']
+      };
+    },
+
+    upcoming: function() {
+      return {
+        html: fmt("**February:**\n- **Feb 5-6:** Amazon waterproof gear arriving (for Theo)\n- **Feb 15:** Cookie booth sales begin (Troop 3728 &mdash; Jennie needs 2 shifts)\n\n**March:**\n- **Mar 15:** The Moth SF StorySlam (4 tickets: Matt, Chris, Kortni, Pat)\n\n**May:**\n- **May 1:** Camp Gallahue balance due ($550)\n\nNote: Risa travels to DC Mar 11-14 &mdash; you'll be solo parenting that week."),
+        action: { type: 'focus', sections: ['upcoming'], scrollTo: 'sec-upcoming' },
+        followUpChips: ['When is camp due?', 'Tell me about Theo', 'Show all', 'What needs my attention?']
+      };
+    },
+
+    aboutTheo: function() {
+      return {
+        html: fmt("**Theo** (6) is in kindergarten at ISI (IB PYP Spanish A). Today:\n- **Seesaw:** 1 new post in his journal\n- **ManageBac:** Teacher Claudia Rodriguez says outdoor activities this week &mdash; needs weather-appropriate clothing\n- **Amazon:** Waterproof gear (boots & mittens) arriving Feb 5-6\n\nConference sign-ups open next week.") + actionCard("Highlighted all Theo-related items in your Brief"),
+        action: { type: 'highlight', topics: ['theo'], scrollTo: 'sec-family' },
+        followUpChips: ['How does Amazon order relate to school?', 'What\'s coming up?', 'Show all', 'Reset']
+      };
+    },
+
+    aboutAnne: function() {
+      return {
+        html: fmt("**Anne** is your co-parent. You coordinate via the Trello 'Kids Stuff' board.\n\nCurrent open thread: Summer camp logistics for Jennie at Camp Gallahue (June 15-26). Anne asked you to handle the packing list while she does health forms.\n\nYour reply style with Anne is typically **brief and task-focused**."),
+        action: { type: 'highlight', topics: ['anne'], scrollTo: 'sec-headlines' },
+        followUpChips: ['What does Anne need from me?', 'Show all about Jennie', 'When is camp due?', 'Show all']
+      };
+    },
+
+    aboutPiper: function() {
+      return {
+        html: fmt("**Piper** (~12 months) &mdash; today's highlights:\n- **Daycare:** 6h 47m at Lilly Family Center (Pathfinders room)\n- **Naps:** 2 naps, 1h 29m total\n- **Meals:** 4 meals (ate well overall)\n- **Health:** Pediatrician visit with Dr. McKeever &mdash; all clear. Sleep issues remain an active concern.\n- **Supplies needed:** diapers (size 4), backup outfit, labeled bottles") + actionCard("Highlighted all Piper-related items"),
+        action: { type: 'highlight', topics: ['piper'], scrollTo: 'sec-family' },
+        followUpChips: ['How did Piper sleep?', 'What did Piper eat?', 'Show all', 'What needs my attention?']
+      };
+    },
+
+    aboutJennie: function() {
+      return {
+        html: fmt("**Jennie** (8, 3rd grade) &mdash; today's updates:\n- **Camp Gallahue:** Registration confirmed for Session 2 (June 15-26). Balance **$550** due May 1.\n- **Brownie Troop 3728:** Fair Play badge complete. Cookie booth sales begin **Feb 15** &mdash; needs 2 shifts.\n- **Co-parent coordination:** Anne asked you to handle packing list; she'll do health forms.\n- **Troop leader:** Christie Davis") + actionCard("Highlighted all Jennie-related items"),
+        action: { type: 'highlight', topics: ['jennie'], scrollTo: 'sec-family' },
+        followUpChips: ['What does Anne need?', 'When is camp due?', 'Show all', 'Reset']
+      };
+    },
+
+    amazonSchool: function() {
+      return {
+        html: fmt("The Amazon order (N'Ice Caps waterproof boots & mittens, arriving **Feb 5-6**) is likely for **Theo's outdoor activities at ISI**.\n\nHis teacher Claudia Rodriguez sent a ManageBac message today asking for weather-appropriate clothing this week. The timing lines up perfectly.\n\n**Connection:** ManageBac school update &rarr; Amazon order fulfills the request.") + actionCard("Highlighted Amazon order and Theo's school update"),
+        action: { type: 'highlight', topics: ['theo'], scrollTo: 'sec-family' },
+        followUpChips: ['Tell me about Theo', 'What\'s coming up?', 'Show all', 'What needs my attention?']
+      };
+    },
+
+    anneNeeds: function() {
+      return {
+        html: fmt("Anne needs you to:\n- Confirm pickup days for Camp Gallahue (**M/W/F** or **T/Th**)\n- Decide if Jennie can do **extended day Fridays**\n- Handle the **packing list** (Anne will do health forms)\n- Sign transportation plan, emergency contacts, and medication forms\n\nShe's waiting on your reply via the **Trello 'Kids Stuff' board**.") + actionCard("Highlighted Anne's action item in Headlines"),
+        action: { type: 'highlight', topics: ['anne'], scrollTo: 'sec-headlines' },
+        followUpChips: ['When is camp due?', 'Show all about Jennie', 'Show all', 'Reset']
+      };
+    },
+
+    showActions: function() {
+      return {
+        html: fmt("**3 items need your attention:**\n\n**1.** Anne needs your input on Camp Gallahue logistics &mdash; pickup days, extended Fridays, packing list. Reply via Trello.\n\n**2.** Piper supply restock &mdash; diapers (size 4), backup outfit, labeled bottles for daycare.\n\n**3.** Theo needs weather-appropriate clothing this week &mdash; Amazon order arriving Feb 5-6 should cover it.") + actionCard("Showing action items only &mdash; everything else is dimmed"),
+        action: { type: 'dim-except', sections: ['headlines', 'family'] },
+        followUpChips: ['What does Anne need?', 'Tell me about Theo', 'Show all', 'Reset']
+      };
+    },
+
+    hideNoise: function() {
+      return {
+        html: fmt("Auto-archived section hidden. **72 emails** remain filtered.\n\nShowing only items that need your attention or have updates.") + actionCard("Hidden: Auto-archived (72 emails), Subscriptions"),
+        action: { type: 'hide', sections: ['archived', 'subscriptions'] },
+        followUpChips: ['What needs my attention?', 'Show all', 'Focus on family', 'What\'s coming up?']
+      };
+    },
+
+    resetView: function() {
+      return {
+        html: fmt("All sections restored. Your full Brief is visible again.") + actionCard("Cleared all filters and highlights"),
+        action: { type: 'reset' },
+        followUpChips: ['What needs my attention?', 'Tell me about Theo', 'Hide noise', 'Focus on family']
+      };
+    },
+
+    focusFamily: function() {
+      return {
+        html: fmt("Focused on family items. Showing:\n- **Headlines** with family-related actions\n- **Family Report** (Piper, Jennie's troop, Theo)\n\nEverything else is dimmed.") + actionCard("Focused view: Family Report + Headlines"),
+        action: { type: 'dim-except', sections: ['headlines', 'family'] },
+        followUpChips: ['Tell me about Theo', 'Tell me about Piper', 'Show all', 'Reset']
+      };
+    },
+
+    showReading: function() {
+      return {
+        html: fmt("**5 articles curated for you today:**\n\n**High relevance:**\n- Every &mdash; \"We Trained AI on a Board Game\"\n- Lenny's &mdash; \"How to Build AI Product Sense\"\n- Life With Machines &mdash; \"Seeing Is No Longer Believing\"\n\n**Medium relevance:**\n- Platformer &mdash; \"How a New AI Tool Fixed My Spotify Problem\"\n- a16z &mdash; \"Investing in Phylo\"\n\nAll are AI/tech focused &mdash; the top 3 are most aligned with your interests.") + actionCard("Scrolled to reading section"),
+        action: { type: 'focus', sections: ['reading'], scrollTo: 'sec-reading' },
+        followUpChips: ['Show all', 'What needs my attention?', 'Focus on family', 'What\'s coming up?']
+      };
+    },
+
+    highlightTheo: function() {
+      return {
+        html: fmt("**Theo** (6) &mdash; here's what's in today's Brief:\n- **Seesaw:** 1 new journal post\n- **ManageBac:** Claudia Rodriguez &mdash; outdoor activities, needs weather clothing\n- **Amazon:** Waterproof boots & mittens arriving Feb 5-6\n- **Conferences:** Sign-ups open next week") + actionCard("Highlighted all Theo-related items"),
+        action: { type: 'highlight', topics: ['theo'], scrollTo: 'sec-family' },
+        followUpChips: ['How does Amazon relate to school?', 'What\'s coming up?', 'Show all', 'Reset']
+      };
+    },
+
+    highlightJennie: function() {
+      return {
+        html: fmt("**Jennie** (8) &mdash; today's Brief items:\n- **Camp Gallahue:** Registration confirmed, Session 2 (June 15-26). Balance $550 due May 1.\n- **Brownie Troop 3728:** Fair Play badge done. Cookie booth sales Feb 15.\n- **Anne coordination:** Packing list, pickup days, extended Fridays\n- **Upcoming:** Feb 15 cookie booths, May 1 camp balance") + actionCard("Highlighted all Jennie-related items"),
+        action: { type: 'highlight', topics: ['jennie', 'camp'], scrollTo: 'sec-headlines' },
+        followUpChips: ['What does Anne need?', 'When is camp due?', 'Show all', 'Reset']
+      };
+    },
+
+    highlightPiper: function() {
+      return {
+        html: fmt("**Piper** (~12mo) &mdash; today's Brief items:\n- **Daycare:** 6h 47m at Lilly Family Center\n- **Naps:** 1h 29m total (2 naps)\n- **Meals:** 4 meals\n- **Pediatrician:** All clear with Dr. McKeever. Sleep issues active concern.\n- **Supplies needed:** diapers size 4, backup outfit, labeled bottles") + actionCard("Highlighted all Piper-related items"),
+        action: { type: 'highlight', topics: ['piper'], scrollTo: 'sec-family' },
+        followUpChips: ['How did Piper sleep?', 'What did Piper eat?', 'Show all', 'Reset']
+      };
+    },
+
+    fallback: function(query) {
+      // Try to find any keyword match in content
+      const q = query.toLowerCase();
+      const keywords = ['moth', 'storysalam', 'dashpass', 'instacart', 'subscription', 'cookie', 'badge', 'dr. mckeever', 'pediatrician', 'conference', 'seesaw', 'managebac', 'claudia', 'christie', 'troop'];
+
+      if (/moth|storys?lam|tickets/i.test(q)) {
+        return {
+          html: fmt("**The Moth SF StorySlam** is on **March 15**. You have 4 tickets for: Matt, Chris, Kortni, and Pat.\n\nNote: Risa travels to DC Mar 11-14, so you'll be solo parenting that week leading up to it."),
+          action: { type: 'focus', sections: ['upcoming'], scrollTo: 'sec-upcoming' },
+          followUpChips: ['What\'s coming up?', 'Show all', 'What needs my attention?']
+        };
+      }
+
+      if (/subscri|dashpass|instacart\+|save|saving/i.test(q)) {
+        return {
+          html: fmt("**Active subscriptions today:**\n- **DashPass** ($96/yr) &mdash; saved $9.98 on 2 DoorDash orders\n- **Instacart+** ($99/yr) &mdash; waived delivery fee on 1 Meijer order\n\nTotal saved today: **~$10+** in delivery fees."),
+          action: { type: 'focus', sections: ['subscriptions', 'logistics'], scrollTo: 'sec-subscriptions' },
+          followUpChips: ['How much did I spend today?', 'Show all', 'What needs my attention?']
+        };
+      }
+
+      if (/conference|sign.?up|teacher|school/i.test(q)) {
+        return {
+          html: fmt("**Conference sign-ups** for Theo's class at ISI open **next week**. His teacher is Claudia Rodriguez.\n\nTheo is in kindergarten (IB PYP Spanish A track)."),
+          action: { type: 'highlight', topics: ['theo'], scrollTo: 'sec-family' },
+          followUpChips: ['Tell me about Theo', 'What\'s coming up?', 'Show all']
+        };
+      }
+
+      if (/hi|hello|hey|good morning|morning/i.test(q)) {
+        return {
+          html: fmt("Good morning! Your Brief has **3 headlines**, **3 family updates**, and **5 reads** today. There's 1 action item from Anne about summer camp logistics.\n\nWhat would you like to know about?"),
+          action: null,
+          followUpChips: ['What needs my attention?', 'Tell me about Theo', 'How did Piper sleep?', 'What\'s coming up?']
+        };
+      }
+
+      if (/thank|thanks/i.test(q)) {
+        return {
+          html: fmt("You're welcome! Let me know if you need anything else from today's Brief."),
+          action: null,
+          followUpChips: ['What needs my attention?', 'Show all', 'Hide noise', 'What\'s coming up?']
+        };
+      }
+
+      return {
+        html: fmt("I'm not sure I understood that. I can help with:\n- **People:** \"Tell me about Theo/Jennie/Piper/Anne\"\n- **Details:** \"When is camp due?\", \"How did Piper sleep?\", \"What did Piper eat?\"\n- **Spending:** \"How much on delivery today?\"\n- **Views:** \"What needs my attention?\", \"Hide noise\", \"Focus on family\", \"Show reading list\"\n- **Dates:** \"What's coming up this month?\"\n\nTry asking about something specific!"),
+        action: null,
+        followUpChips: ['What needs my attention?', 'Tell me about Theo', 'What\'s coming up?', 'Show all']
+      };
+    }
+  };
+
+  function processQuery(text) {
+    for (const pattern of PATTERNS) {
+      if (pattern.match.test(text)) {
+        const handler = HANDLERS[pattern.handler];
+        if (handler) {
+          return handler(text);
+        }
+      }
+    }
+    return HANDLERS.fallback(text);
+  }
+
+})();
+</script>
+</body>
+</html>

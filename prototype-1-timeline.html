@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototype 1: Timeline Stream</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #FFFFFF;
+    --bg-secondary: #F7F7F8;
+    --bg-tertiary: #EDEDF0;
+    --bg-hover: #F0F0F2;
+    --text-primary: #1A1A1E;
+    --text-secondary: #6B6B76;
+    --text-tertiary: #9D9DA8;
+    --text-inverse: #FFFFFF;
+    --border-light: #E5E5EA;
+    --border-medium: #D1D1D6;
+    --border-heavy: #B0B0B8;
+    --badge-bg: #3A3A3F;
+    --badge-text: #FFFFFF;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-full: 9999px;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 2px 8px rgba(0,0,0,0.06);
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    line-height: 1.5;
+    min-height: 100vh;
+    padding: 32px 16px 64px;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  /* ── Header ── */
+  .header {
+    margin-bottom: 32px;
+    opacity: 0;
+    animation: fadeInDown 400ms ease forwards;
+  }
+
+  .header-date {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+
+  .header-summary {
+    font-size: 14px;
+    color: var(--text-secondary);
+    font-weight: 400;
+  }
+
+  .header-summary strong {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  /* ── Zone ── */
+  .zone {
+    margin-bottom: 24px;
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  .zone.visible {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 350ms ease, transform 350ms ease;
+  }
+
+  .zone-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+  }
+
+  .zone-header:hover .zone-label {
+    color: var(--text-primary);
+  }
+
+  .zone-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    transition: transform 150ms ease;
+  }
+
+  .zone-header:hover .zone-dot {
+    transform: scale(1.2);
+  }
+
+  .zone-dot.urgency-1 { background: #2A2A2E; }
+  .zone-dot.urgency-2 { background: #5A5A62; }
+  .zone-dot.urgency-3 { background: #8A8A94; }
+  .zone-dot.urgency-4 { background: #ABABB4; }
+  .zone-dot.urgency-5 { background: #CCCCD2; }
+
+  .zone-label {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-secondary);
+    transition: color 150ms ease;
+  }
+
+  .zone-count {
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--badge-bg);
+    color: var(--badge-text);
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    line-height: 1.4;
+  }
+
+  .zone-chevron {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--text-tertiary);
+    transition: transform 250ms ease;
+  }
+
+  .zone.collapsed .zone-chevron {
+    transform: rotate(-90deg);
+  }
+
+  .zone-items {
+    overflow: hidden;
+    transition: max-height 350ms ease, opacity 250ms ease;
+  }
+
+  .zone.collapsed .zone-items {
+    max-height: 0 !important;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* ── Email Item ── */
+  .email-item {
+    background: var(--bg-primary);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    margin-bottom: 6px;
+    overflow: hidden;
+    transition: box-shadow 200ms ease, border-color 200ms ease;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .email-item:hover {
+    border-color: var(--border-medium);
+    box-shadow: var(--shadow-md);
+  }
+
+  .email-item.expanded {
+    border-color: var(--border-medium);
+    box-shadow: var(--shadow-md);
+  }
+
+  .email-item::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    border-radius: 3px 0 0 3px;
+    transition: background 150ms ease;
+  }
+
+  .email-item.border-1::before { background: #2A2A2E; }
+  .email-item.border-2::before { background: #5A5A62; }
+  .email-item.border-3::before { background: #8A8A94; }
+  .email-item.border-4::before { background: #ABABB4; }
+  .email-item.border-5::before { background: #CCCCD2; }
+
+  .email-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px 12px 16px;
+    min-height: 44px;
+  }
+
+  .email-time {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    flex-shrink: 0;
+    width: 62px;
+    text-align: right;
+  }
+
+  .email-tag {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .email-subject {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .email-action-hint {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 2px 6px;
+    background: transparent;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+  }
+
+  .email-action-hint.urgent {
+    color: var(--text-primary);
+    border-color: var(--border-heavy);
+    font-weight: 600;
+  }
+
+  .email-chevron {
+    font-size: 13px;
+    color: var(--text-tertiary);
+    flex-shrink: 0;
+    transition: transform 250ms ease;
+    width: 16px;
+    text-align: center;
+  }
+
+  .email-item.expanded .email-chevron {
+    transform: rotate(90deg);
+  }
+
+  /* ── Expanded Content ── */
+  .email-expanded {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 300ms ease, padding 200ms ease;
+    padding: 0 16px 0 16px;
+  }
+
+  .email-item.expanded .email-expanded {
+    max-height: 500px;
+    padding: 0 16px 16px 16px;
+  }
+
+  .email-expanded-inner {
+    border-top: 1px solid var(--border-light);
+    padding-top: 14px;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 200ms ease 100ms, transform 200ms ease 100ms;
+  }
+
+  .email-item.expanded .email-expanded-inner {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .email-summary {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+  }
+
+  .email-detail {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius-sm);
+  }
+
+  .email-life-context {
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text-tertiary);
+    font-style: italic;
+    margin-bottom: 14px;
+    padding-left: 12px;
+    border-left: 2px solid var(--border-light);
+  }
+
+  .email-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .email-actions button {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 150ms ease;
+    border: 1px solid var(--border-medium);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+  }
+
+  .email-actions button:hover {
+    background: var(--bg-tertiary);
+    border-color: var(--border-heavy);
+  }
+
+  .email-actions button.primary {
+    background: var(--badge-bg);
+    color: var(--badge-text);
+    border-color: var(--badge-bg);
+  }
+
+  .email-actions button.primary:hover {
+    background: #4A4A4F;
+  }
+
+  /* ── Status badge (completed, etc.) ── */
+  .email-status {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .email-status.completed {
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+  }
+
+  /* ── Noise Zone ── */
+  .noise-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 0 4px;
+  }
+
+  .noise-pill {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: var(--radius-full);
+    background: var(--bg-primary);
+    border: 1px solid var(--border-light);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 200ms ease;
+    user-select: none;
+  }
+
+  .noise-pill:hover {
+    border-color: var(--border-medium);
+    background: var(--bg-hover);
+  }
+
+  .noise-pill.expanded {
+    border-color: var(--border-heavy);
+    background: var(--bg-tertiary);
+  }
+
+  .noise-pill-count {
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-left: 2px;
+  }
+
+  .noise-senders {
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 250ms ease, opacity 200ms ease, margin 200ms ease;
+    opacity: 0;
+    margin-top: 0;
+  }
+
+  .noise-senders.visible {
+    max-height: 200px;
+    opacity: 1;
+    margin-top: 8px;
+  }
+
+  .noise-senders-inner {
+    padding: 10px 14px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    font-size: 12px;
+    color: var(--text-tertiary);
+    line-height: 1.8;
+  }
+
+  .noise-senders-inner span {
+    display: inline;
+  }
+
+  .noise-senders-inner span:not(:last-child)::after {
+    content: ' \00b7 ';
+    color: var(--border-medium);
+    padding: 0 2px;
+  }
+
+  /* ── Relevance tag ── */
+  .relevance-tag {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 6px;
+    border-radius: var(--radius-sm);
+    flex-shrink: 0;
+  }
+
+  .relevance-tag.high {
+    background: #E8E8EC;
+    color: #3A3A3F;
+  }
+
+  .relevance-tag.medium {
+    background: #F2F2F4;
+    color: #8A8A94;
+  }
+
+  /* ── Keyboard focus ── */
+  .email-item:focus-visible {
+    outline: 2px solid var(--border-heavy);
+    outline-offset: 1px;
+  }
+
+  .zone-header:focus-visible {
+    outline: 2px solid var(--border-heavy);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  /* ── Animations ── */
+  @keyframes fadeInDown {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .email-item {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  .email-item.fade-in {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 300ms ease, transform 300ms ease, box-shadow 200ms ease, border-color 200ms ease;
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-medium);
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--border-heavy);
+  }
+
+  /* ── Prototype label ── */
+  .proto-label {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeInDown 400ms ease 100ms forwards;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="proto-label">Prototype 1 &mdash; Timeline Stream</div>
+
+  <div class="header">
+    <div class="header-date">Tuesday, February 3, 2026</div>
+    <div class="header-summary"><strong>100 emails</strong> &rarr; 3 need you, 14 worth knowing, 83 handled</div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- ZONE 1: NEEDS YOU NOW                       -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="zone" data-zone="needs-now">
+    <div class="zone-header" tabindex="0" role="button" aria-expanded="true">
+      <div class="zone-dot urgency-1"></div>
+      <div class="zone-label">Needs You Now</div>
+      <div class="zone-count">3</div>
+      <div class="zone-chevron">&#9662;</div>
+    </div>
+    <div class="zone-items">
+
+      <div class="email-item border-1" tabindex="0" role="button" aria-expanded="false">
+        <div class="email-row">
+          <div class="email-time">9:45 AM</div>
+          <div class="email-tag">Family</div>
+          <div class="email-subject">Anne Mentioned You on Summer Camp Plans</div>
+          <div class="email-action-hint urgent">Reply needed</div>
+          <div class="email-chevron">&#9656;</div>
+        </div>
+        <div class="email-expanded">
+          <div class="email-expanded-inner">
+            <div class="email-summary">Reply needed on Trello 'Kids Stuff' board &mdash; pickup/dropoff coordination for Camp Gallahue Session 2.</div>
+            <div class="email-detail">Anne added a comment: 'Can you handle the packing list? I'll do the health forms. Also need to coordinate pickup/dropoff schedule for Session 2.'</div>
+            <div class="email-life-context">Co-parent Anne. Shared custody coordination via Trello 'Kids Stuff' board. Jennie (8, 3rd grade) is registered for Camp Gallahue June 15-26. Your reply style with Anne is typically brief and task-focused.</div>
+            <div class="email-actions">
+              <button class="primary">Reply</button>
+              <button>Snooze</button>
+              <button>Archive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="email-item border-2" tabindex="0" role="button" aria-expanded="false">
+        <div class="email-row">
+          <div class="email-time">7:00 AM</div>
+          <div class="email-tag">Family</div>
+          <div class="email-subject">ISI ManageBac: Kinder News 2/2</div>
+          <div class="email-action-hint">Check Theo's gear</div>
+          <div class="email-chevron">&#9656;</div>
+        </div>
+        <div class="email-expanded">
+          <div class="email-expanded-inner">
+            <div class="email-summary">Message from Claudia Rodriguez about outdoor activities &mdash; needs weather-appropriate clothing.</div>
+            <div class="email-detail">Outdoor activities this week &mdash; please ensure weather-appropriate clothing. Nature journaling and seasonal changes exploration. Conference sign-ups open next week.</div>
+            <div class="email-life-context">Son Theo (6, kindergarten at ISI, IB PYP Spanish A). Teacher: Claudia Rodriguez. Amazon order for kids waterproof gear is in transit &mdash; may address this.</div>
+            <div class="email-actions">
+              <button class="primary">Reply</button>
+              <button>Archive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="email-item border-2" tabindex="0" role="button" aria-expanded="false">
+        <div class="email-row">
+          <div class="email-time">9:22 AM</div>
+          <div class="email-tag">Family</div>
+          <div class="email-subject">Girl Scout Summer Camp Registration Confirmed</div>
+          <div class="email-action-hint">Note deadlines</div>
+          <div class="email-chevron">&#9656;</div>
+        </div>
+        <div class="email-expanded">
+          <div class="email-expanded-inner">
+            <div class="email-summary">Camp Gallahue registration for Jennie confirmed &mdash; summer 2026.</div>
+            <div class="email-detail">Camp Gallahue, Session 2: June 15-26. Balance of $550 due by May 1. Packing list and health forms due June 1.</div>
+            <div class="email-life-context">Daughter Jennie (8, 3rd grade). Active in Brownie Troop 3728. Summer camp planning is a live thread on the Trello 'Kids Stuff' board with co-parent Anne.</div>
+            <div class="email-actions">
+              <button class="primary">Reply</button>
+              <button>Snooze</button>
+              <button>Archive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- ZONE 2: TODAY'S UPDATES                     -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="zone" data-zone="todays-updates">
+    <div class="zone-header" tabindex="0" role="button" aria-expanded="true">
+      <div class="zone-dot urgency-2"></div>
+      <div class="zone-label">Today's Updates</div>
+      <div class="zone-count">8</div>
+      <div class="zone-chevron">&#9662;</div>
+    </div>
+    <div class="zone-items">
+
+      <div class="email-item border-2" tabindex="0" role="button" aria-expanded="false">
+        <div class="email-row">
+          <div class="email-time">8:15 AM</div>
+          <div class="email-tag">Family</div>
+          <div class="email-subject">Piper's Pediatrician Appointment</div>
+          <div class="email-status completed">Completed</div>
+          <div class="email-chevron">&#9656;</div>
+        </div>
+        <div class="email-expanded">
+          <div class="email-expanded-inner">
+            <div class="email-summary">10:30 AM appointment with Dr. Jaime McKeever at Guardian Pediatrics.</div>
+            <div class="email-detail">Standard well-check/follow-up. Status: Completed.</div>
+            <div class="email-life-context">Daughter Piper (~12 months, born Feb 5, 2025). Pediatrician: Dr. McKeever at Guardian Pediatrics. Active concern: sleep issues &mdash; parents researching gentle sleep consultants.</div>
+            <div class="email-actions">
+              <button>Archive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="email-item border-2" tabindex="0" role="button" aria-expanded="false">
+        <div class="email-row">
+          <div class="email-time">4:30 PM</div>
+          <div class="email-tag">Family</div>
+          <div class="email-subject">Piper's Daily Report &mdash; Feb 3</div>
+          <div class="email-chevron">&#9656;</div>
+        </div>
+        <div class="email-expanded">
+          <div class="email-expanded-inner">
+            <div class="email-summary">Lilly Family Center, Pathfinders &mdash; 6h 47m total, 2 naps, supplies needed.</div>
+            <div class="email-detail">Check-in 8:45am / Check-out 3:32pm. Meals: 4 (breakfast, bottle, lunch, PM snack). Diapers: 2 wet. Sleep: 1h 29m total across 2 naps. Supplies needed (check report).</div>
+            <div class="email-life-context">Piper's daily rhythm at daycare. Sleep research active &mdash; 1.5 hours of daycare sleep is relevant data for the sleep consulting project.</div>
+            <div class="email-actions">
+              <button>Archive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="email-item border-2" tabindex="0" role="button" aria-expanded="false">
+        <div class="email-row">
+          <div class="email-time">3:15 PM</div>
+          <div class="email-tag">Family</div>
+          <div class="email-subject">Brownie Meeting Recap &mdash; Troop 3728</div>
+          <div class="email-chevron">&#9656;</div>
+        </div>
+        <div class="email-expanded">
+          <div class="email-expanded-inner">
+            <div class="email-summary">CFI School 27 makeup meeting &mdash; Fair Play badge, cookie season logistics.</div>
+            <div class="email-detail">Troop met at CFI School 27 for makeup session. Christie led Fair Play badge discussion (completed). Cookie booth sales start Feb 15 &mdash; each girl needs 2 booth shifts.</div>
+            <div class="email-life-context">Jennie's Brownie Troop 3728. Leader: Christie Davis. Cookie season runs Jan-Mar annually. CFI School 27 is Jennie's previous school.</div>
+            <div class="email-actions">
+              <button>Archive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="email-item border-3" tabindex="0" role="button" aria-expanded="false">
+        <div class="email-row">
+          <div class="email-time">2:45 PM</div>
+          <div class="email-tag">Family</div>
+          <div class="email-subject">Seesaw: New Posts from Theo's Class</div>
+          <div class="email-chevron">&#9656;</div>
+        </div>
+        <div class="email-expanded">
+          <div class="email-expanded-inner">
+            <div class="email-summary">1 new post in Theo's journal &mdash; check for photos and teacher comments.</div>
+            <div class="email-life-context">Son Theo, kindergarten at ISI. Check Seesaw app for classroom updates or work samples.</div>
+            <div class="email-actions">
+              <button>Archive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="email-item border-3" tabindex="0" role="button" aria-expanded="false">
+        <div class="email-row">
+          <div class="email-time">11:30 AM</div>
+          <div class="email-tag">Logistics</div>
+          <div class="email-subject">Instacart Order Delivered</div>
+          <div class="email-chevron">&#9656;</div>
+        </div>
+        <div class="email-expanded">
+          <div class="email-expanded-inner">
+            <div class="email-summary">Meijer family order delivered &mdash; 23 items, $127.43.</div>
+            <div class="email-life-context">Instacart+ member ($99/year). Regular Meijer grocery orders for household.</div>
+            <div class="email-actions">
+              <button>Archive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="email-item border-3" tabindex="0" role="button" aria-expanded="false">
+        <div class="email-row">
+          <div class="email-time">12:15 PM</div>
+          <div class="email-tag">Logistics</div>
+          <div class="email-subject">DoorDash: Papa Johns Pizza</div>
+          <div class="email-chevron">&#9656;</div>
+        </div>
+        <div class="email-expanded">
+          <div class="email-expanded-inner">
+            <div class="email-summary">Order delivered by Eric &mdash; DashPass saved $4.99.</div>
+            <div class="email-life-context">DashPass member ($96/year). Tracked for household budgeting.</div>
+            <div class="email-actions">
+              <button>Archive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="email-item border-3" tabindex="0" role="button" aria-expanded="false">
+        <div class="email-row">
+          <div class="email-time">12:45 PM</div>
+          <div class="email-tag">Logistics</div>
+          <div class="email-subject">DoorDash: Flower Child</div>
+          <div class="email-chevron">&#9656;</div>
+        </div>
+        <div class="email-expanded">
+          <div class="email-expanded-inner">
+            <div class="email-summary">Order delivered by Jason &mdash; DashPass saved $4.99.</div>
+            <div class="email-life-context">DashPass member ($96/year). Tracked for household budgeting.</div>
+            <div class="email-actions">
+              <button>Archive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="email-item border-3" tabindex="0" role="button" aria-expanded="false">
+        <div class="email-row">
+          <div class="email-time">1:00 PM</div>
+          <div class="email-tag">Logistics</div>
+          <div class="email-subject">Amazon: Kids Waterproof Gear</div>
+          <div class="email-chevron">&#9656;</div>
+        </div>
+        <div class="email-expanded">
+          <div class="email-expanded-inner">
+            <div class="email-summary">N'Ice Caps Kids waterproof boots &amp; mittens shipped &mdash; arriving Feb 5-6.</div>
+            <div class="email-life-context">Likely related to Theo's outdoor activities at ISI (ManageBac message from Claudia Rodriguez about weather-appropriate clothing).</div>
+            <div class="email-actions">
+              <button>Archive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- ZONE 3: COMING UP                           -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="zone" data-zone="coming-up">
+    <div class="zone-header" tabindex="0" role="button" aria-expanded="true">
+      <div class="zone-dot urgency-3"></div>
+      <div class="zone-label">Coming Up</div>
+      <div class="zone-count">1</div>
+      <div class="zone-chevron">&#9662;</div>
+    </div>
+    <div class="zone-items">
+
+      <div class="email-item border-3" tabindex="0" role="button" aria-expanded="false">
+        <div class="email-row">
+          <div class="email-time">10:01 AM</div>
+          <div class="email-tag">Personal</div>
+          <div class="email-subject">The Moth Tickets Confirmed &mdash; SF StorySlam</div>
+          <div class="email-action-hint">Note date + plan travel</div>
+          <div class="email-chevron">&#9656;</div>
+        </div>
+        <div class="email-expanded">
+          <div class="email-expanded-inner">
+            <div class="email-summary">Love Wins 2026 &mdash; 4 tickets confirmed for Mar 15, 7:30 PM at The Chapel, SF.</div>
+            <div class="email-detail">Ticket holders: Matt Katz, Chris Katz, Kortni Bottini, Pat Katz. E-tickets attached.</div>
+            <div class="email-life-context">Family event in San Francisco. Note: spouse Risa travels to DC March 11-14 &mdash; solo parenting that week. Plan travel logistics around this.</div>
+            <div class="email-actions">
+              <button>Snooze</button>
+              <button>Archive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- ZONE 4: READ ANYTIME                        -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="zone" data-zone="read-anytime">
+    <div class="zone-header" tabindex="0" role="button" aria-expanded="true">
+      <div class="zone-dot urgency-4"></div>
+      <div class="zone-label">Read Anytime</div>
+      <div class="zone-count">5</div>
+      <div class="zone-chevron">&#9662;</div>
+    </div>
+    <div class="zone-items">
+
+      <div class="email-item border-4" tabindex="0" role="button" aria-expanded="false">
+        <div class="email-row">
+          <div class="email-time">6:00 AM</div>
+          <div class="email-tag">Every</div>
+          <div class="email-subject">"We Trained AI on a Board Game"</div>
+          <div class="relevance-tag high">High</div>
+          <div class="email-chevron">&#9656;</div>
+        </div>
+        <div class="email-expanded">
+          <div class="email-expanded-inner">
+            <div class="email-summary">Novel approach to AI training using game mechanics &mdash; emergent behaviors.</div>
+            <div class="email-life-context">HIGH RELEVANCE &mdash; Aligns with your professional interests in AI tools and applications. From 'Every' (Dan Shipper), a high-value newsletter in your reading list.</div>
+            <div class="email-actions">
+              <button>Read Later</button>
+              <button>Archive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="email-item border-4" tabindex="0" role="button" aria-expanded="false">
+        <div class="email-row">
+          <div class="email-time">8:00 AM</div>
+          <div class="email-tag">Lenny's</div>
+          <div class="email-subject">"How to Build AI Product Sense"</div>
+          <div class="relevance-tag high">High</div>
+          <div class="email-chevron">&#9656;</div>
+        </div>
+        <div class="email-expanded">
+          <div class="email-expanded-inner">
+            <div class="email-summary">Frameworks for developing product intuition for AI-powered products.</div>
+            <div class="email-life-context">HIGH RELEVANCE &mdash; Core to your UX Researcher role at Yahoo. Product sense frameworks directly applicable to YARD team work.</div>
+            <div class="email-actions">
+              <button>Read Later</button>
+              <button>Archive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="email-item border-4" tabindex="0" role="button" aria-expanded="false">
+        <div class="email-row">
+          <div class="email-time">6:30 AM</div>
+          <div class="email-tag">Life w/ Machines</div>
+          <div class="email-subject">"Seeing Is No Longer Believing"</div>
+          <div class="relevance-tag high">High</div>
+          <div class="email-chevron">&#9656;</div>
+        </div>
+        <div class="email-expanded">
+          <div class="email-expanded-inner">
+            <div class="email-summary">How AI-generated media is changing trust in visual evidence.</div>
+            <div class="email-life-context">HIGH RELEVANCE &mdash; Implications of AI-generated media for trust and perception. Relevant to design research perspectives.</div>
+            <div class="email-actions">
+              <button>Read Later</button>
+              <button>Archive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="email-item border-4" tabindex="0" role="button" aria-expanded="false">
+        <div class="email-row">
+          <div class="email-time">7:00 AM</div>
+          <div class="email-tag">Platformer</div>
+          <div class="email-subject">"How a New AI Tool Fixed My Spotify Problem"</div>
+          <div class="relevance-tag medium">Medium</div>
+          <div class="email-chevron">&#9656;</div>
+        </div>
+        <div class="email-expanded">
+          <div class="email-expanded-inner">
+            <div class="email-summary">Casey Newton reviews practical AI application for music discovery.</div>
+            <div class="email-life-context">MEDIUM RELEVANCE &mdash; Casey Newton / Platformer is a medium-value newsletter. Practical AI application story.</div>
+            <div class="email-actions">
+              <button>Read Later</button>
+              <button>Archive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="email-item border-4" tabindex="0" role="button" aria-expanded="false">
+        <div class="email-row">
+          <div class="email-time">9:00 AM</div>
+          <div class="email-tag">a16z</div>
+          <div class="email-subject">"Investing in Phylo"</div>
+          <div class="relevance-tag medium">Medium</div>
+          <div class="email-chevron">&#9656;</div>
+        </div>
+        <div class="email-expanded">
+          <div class="email-expanded-inner">
+            <div class="email-summary">VC investment thesis on computational biology startup.</div>
+            <div class="email-life-context">MEDIUM RELEVANCE &mdash; a16z is a medium-value newsletter. Intersection of AI and genomics &mdash; tangential to core interests.</div>
+            <div class="email-actions">
+              <button>Read Later</button>
+              <button>Archive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- ZONE 5: AUTO-ARCHIVED                       -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="zone" data-zone="auto-archived">
+    <div class="zone-header" tabindex="0" role="button" aria-expanded="true">
+      <div class="zone-dot urgency-5"></div>
+      <div class="zone-label">Auto-archived</div>
+      <div class="zone-count">72</div>
+      <div class="zone-chevron">&#9662;</div>
+    </div>
+    <div class="zone-items">
+      <div class="noise-zone-content" style="padding: 4px 0 8px;">
+        <div class="noise-categories" id="noise-categories">
+          <div class="noise-pill" data-noise="political">
+            Political / Advocacy <span class="noise-pill-count">(8)</span>
+          </div>
+          <div class="noise-pill" data-noise="retail">
+            Retail Promotions <span class="noise-pill-count">(24)</span>
+          </div>
+          <div class="noise-pill" data-noise="streaming">
+            Streaming / Entertainment <span class="noise-pill-count">(6)</span>
+          </div>
+          <div class="noise-pill" data-noise="newsletters">
+            Low-engagement Newsletters <span class="noise-pill-count">(18)</span>
+          </div>
+          <div class="noise-pill" data-noise="courses">
+            Course / Webinar Pitches <span class="noise-pill-count">(8)</span>
+          </div>
+          <div class="noise-pill" data-noise="apps">
+            App Notifications <span class="noise-pill-count">(8)</span>
+          </div>
+        </div>
+
+        <div class="noise-senders" id="noise-political">
+          <div class="noise-senders-inner">
+            <span>TurnoutPAC</span><span>ActBlue</span><span>MoveOn</span><span>Democratic Party</span><span>ACLU Action</span><span>Emily's List</span><span>Sierra Club</span><span>Everytown</span>
+          </div>
+        </div>
+        <div class="noise-senders" id="noise-retail">
+          <div class="noise-senders-inner">
+            <span>Old Navy</span><span>H&amp;M</span><span>Birkenstock</span><span>Jerry's Artarama</span><span>Blick Art</span><span>Really Good Stuff</span><span>Pottery Barn Kids</span><span>Target</span><span>Nordstrom</span><span>REI</span>
+          </div>
+        </div>
+        <div class="noise-senders" id="noise-streaming">
+          <div class="noise-senders-inner">
+            <span>Fubo</span><span>Paramount+</span><span>Peacock</span><span>Apple TV+</span><span>Hulu</span><span>Spotify</span>
+          </div>
+        </div>
+        <div class="noise-senders" id="noise-newsletters">
+          <div class="noise-senders-inner">
+            <span>Morning Brew</span><span>TLDR Newsletter</span><span>The Hustle</span><span>Product Hunt Daily</span><span>Indie Hackers</span><span>Hacker Newsletter</span>
+          </div>
+        </div>
+        <div class="noise-senders" id="noise-courses">
+          <div class="noise-senders-inner">
+            <span>Maven</span><span>Reforge</span><span>Udemy</span><span>Coursera</span><span>LinkedIn Learning</span><span>MasterClass</span>
+          </div>
+        </div>
+        <div class="noise-senders" id="noise-apps">
+          <div class="noise-senders-inner">
+            <span>LinkedIn</span><span>Twitter/X</span><span>Facebook</span><span>Nextdoor</span><span>Slack digest</span><span>Notion updates</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ── Staggered entrance animations ──
+  function animateEntrance() {
+    const zones = document.querySelectorAll('.zone');
+    zones.forEach(function(zone, zi) {
+      setTimeout(function() {
+        zone.classList.add('visible');
+        const items = zone.querySelectorAll('.email-item');
+        items.forEach(function(item, ii) {
+          setTimeout(function() {
+            item.classList.add('fade-in');
+          }, 60 * ii);
+        });
+      }, 120 * zi + 200);
+    });
+  }
+
+  // ── Zone collapse/expand ──
+  function initZones() {
+    var headers = document.querySelectorAll('.zone-header');
+    headers.forEach(function(header) {
+      header.addEventListener('click', function() {
+        var zone = header.closest('.zone');
+        zone.classList.toggle('collapsed');
+        var expanded = !zone.classList.contains('collapsed');
+        header.setAttribute('aria-expanded', expanded.toString());
+      });
+      header.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          header.click();
+        }
+      });
+    });
+  }
+
+  // ── Email item accordion ──
+  var currentExpanded = null;
+
+  function collapseItem(item) {
+    item.classList.remove('expanded');
+    item.setAttribute('aria-expanded', 'false');
+  }
+
+  function expandItem(item) {
+    if (currentExpanded && currentExpanded !== item) {
+      collapseItem(currentExpanded);
+    }
+    item.classList.add('expanded');
+    item.setAttribute('aria-expanded', 'true');
+    currentExpanded = item;
+  }
+
+  function toggleItem(item) {
+    if (item.classList.contains('expanded')) {
+      collapseItem(item);
+      currentExpanded = null;
+    } else {
+      expandItem(item);
+    }
+  }
+
+  function initItems() {
+    var items = document.querySelectorAll('.email-item');
+    items.forEach(function(item) {
+      item.addEventListener('click', function(e) {
+        // Don't toggle when clicking action buttons
+        if (e.target.tagName === 'BUTTON') return;
+        toggleItem(item);
+      });
+      item.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleItem(item);
+        }
+      });
+    });
+  }
+
+  // ── Keyboard navigation ──
+  function initKeyboard() {
+    var focusableItems = [];
+
+    function refreshFocusable() {
+      focusableItems = Array.from(document.querySelectorAll('.email-item:not([style*="display: none"])'));
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      var active = document.activeElement;
+      if (!active || !active.classList.contains('email-item')) return;
+
+      e.preventDefault();
+      refreshFocusable();
+      var idx = focusableItems.indexOf(active);
+      if (idx === -1) return;
+
+      if (e.key === 'ArrowDown' && idx < focusableItems.length - 1) {
+        focusableItems[idx + 1].focus();
+      } else if (e.key === 'ArrowUp' && idx > 0) {
+        focusableItems[idx - 1].focus();
+      }
+    });
+  }
+
+  // ── Noise pills ──
+  function initNoise() {
+    var pills = document.querySelectorAll('.noise-pill');
+    pills.forEach(function(pill) {
+      pill.addEventListener('click', function() {
+        var key = pill.getAttribute('data-noise');
+        var senderDiv = document.getElementById('noise-' + key);
+        if (!senderDiv) return;
+
+        var isExpanded = senderDiv.classList.contains('visible');
+
+        // Close all
+        document.querySelectorAll('.noise-senders.visible').forEach(function(s) {
+          s.classList.remove('visible');
+        });
+        document.querySelectorAll('.noise-pill.expanded').forEach(function(p) {
+          p.classList.remove('expanded');
+        });
+
+        // Toggle
+        if (!isExpanded) {
+          senderDiv.classList.add('visible');
+          pill.classList.add('expanded');
+        }
+      });
+    });
+  }
+
+  // ── Action button handlers (demo feedback) ──
+  function initActions() {
+    document.querySelectorAll('.email-actions button').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var text = btn.textContent;
+        btn.textContent = text === 'Archive' ? 'Archived' : text === 'Snooze' ? 'Snoozed' : text;
+        btn.style.opacity = '0.5';
+        btn.style.pointerEvents = 'none';
+        setTimeout(function() {
+          btn.textContent = text;
+          btn.style.opacity = '1';
+          btn.style.pointerEvents = 'auto';
+        }, 1200);
+      });
+    });
+  }
+
+  // ── Init ──
+  document.addEventListener('DOMContentLoaded', function() {
+    initZones();
+    initItems();
+    initKeyboard();
+    initNoise();
+    initActions();
+    animateEntrance();
+  });
+
+})();
+</script>
+
+</body>
+</html>

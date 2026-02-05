@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Daily Brief — Prototype 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #FFFFFF;
+    --bg-secondary: #F7F7F8;
+    --bg-tertiary: #EDEDF0;
+    --bg-hover: #F0F0F2;
+    --text-primary: #1A1A1E;
+    --text-secondary: #6B6B76;
+    --text-tertiary: #9D9DA8;
+    --text-inverse: #FFFFFF;
+    --border-light: #E5E5EA;
+    --border-medium: #D1D1D6;
+    --border-heavy: #B0B0B8;
+    --badge-bg: #3A3A3F;
+    --badge-text: #FFFFFF;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-full: 9999px;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 2px 8px rgba(0,0,0,0.06);
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  }
+
+  *, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    line-height: 1.6;
+    font-size: 15px;
+  }
+
+  /* ── Page Container ── */
+  .page {
+    max-width: 960px;
+    margin: 0 auto;
+    background: var(--bg-primary);
+    min-height: 100vh;
+    box-shadow: 0 0 40px rgba(0,0,0,0.06);
+  }
+
+  .page-inner {
+    padding: 0 40px 60px;
+  }
+
+  /* ── Masthead ── */
+  .masthead {
+    padding: 0 40px;
+    border-top: 3px solid var(--text-primary);
+  }
+
+  .masthead-inner {
+    padding: 20px 0 16px;
+    border-bottom: 1px solid var(--text-primary);
+    text-align: center;
+  }
+
+  .masthead-title {
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: -1.5px;
+    line-height: 1.1;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+  }
+
+  .masthead-date {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+
+  .masthead-meta {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    font-weight: 400;
+    letter-spacing: 0.2px;
+  }
+
+  .masthead-meta strong {
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  /* ── Sticky Nav ── */
+  .sticky-nav {
+    position: fixed;
+    top: -48px;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    background: rgba(255,255,255,0.97);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border-light);
+    transition: top 250ms ease;
+    box-shadow: var(--shadow-md);
+  }
+
+  .sticky-nav.visible {
+    top: 0;
+  }
+
+  .sticky-nav-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 40px;
+    display: flex;
+    align-items: center;
+    height: 44px;
+    gap: 0;
+  }
+
+  .sticky-nav-brand {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text-primary);
+    margin-right: 28px;
+    flex-shrink: 0;
+  }
+
+  .sticky-nav a {
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    text-decoration: none;
+    padding: 12px 14px;
+    transition: color 200ms ease;
+    white-space: nowrap;
+  }
+
+  .sticky-nav a:hover,
+  .sticky-nav a.active {
+    color: var(--text-primary);
+  }
+
+  /* ── Section Headers ── */
+  .section-header {
+    margin-bottom: 18px;
+  }
+
+  .section-header-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    padding-bottom: 8px;
+    display: inline-block;
+    border-bottom: 3px solid var(--text-primary);
+  }
+
+  /* ── Headlines (Above the Fold) ── */
+  .headlines {
+    padding-top: 28px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--border-medium);
+  }
+
+  .headlines-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 32px;
+  }
+
+  .headline-primary {
+    padding-right: 28px;
+    border-right: 1px solid var(--border-light);
+  }
+
+  .kicker {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    line-height: 1;
+  }
+
+  .kicker--action {
+    color: var(--text-primary);
+    background: var(--bg-tertiary);
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: var(--radius-sm);
+  }
+
+  .kicker--completed {
+    color: var(--text-secondary);
+  }
+
+  .kicker--confirmed {
+    color: var(--text-secondary);
+  }
+
+  .headline-primary .headline-title {
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.6px;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+  }
+
+  .headline-deck {
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.55;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+  }
+
+  .headline-meta {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-bottom: 10px;
+    font-weight: 400;
+  }
+
+  .headline-context {
+    font-size: 12.5px;
+    font-style: italic;
+    color: var(--text-tertiary);
+    line-height: 1.5;
+    padding: 10px 0 6px;
+    border-top: 1px dotted var(--border-light);
+  }
+
+  .headline-expand-btn {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 6px 0;
+    transition: color 200ms ease;
+    border: none;
+    background: none;
+    font-family: var(--font-sans);
+  }
+
+  .headline-expand-btn:hover {
+    color: var(--text-primary);
+  }
+
+  .headline-detail {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 350ms ease;
+  }
+
+  .headline-detail.expanded {
+    max-height: 300px;
+  }
+
+  .headline-detail-inner {
+    padding: 12px 14px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    margin-top: 8px;
+  }
+
+  .headline-detail-inner p {
+    margin-bottom: 6px;
+  }
+
+  .headline-detail-inner p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Secondary Headlines */
+  .headline-secondary-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .headline-secondary {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .headline-secondary:first-child {
+    padding-top: 0;
+  }
+
+  .headline-secondary:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .headline-secondary .headline-title {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.2px;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+  }
+
+  .headline-secondary .headline-deck {
+    font-size: 13px;
+    line-height: 1.5;
+    margin-bottom: 8px;
+  }
+
+  .headline-secondary .headline-context {
+    font-size: 11.5px;
+    padding-top: 8px;
+  }
+
+  /* ── Two-Column Body ── */
+  .body-grid {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 36px;
+    padding-top: 28px;
+  }
+
+  /* ── Main Column ── */
+  .main-column {
+    min-width: 0;
+  }
+
+  /* Stories */
+  .story {
+    padding-bottom: 22px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .story:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .story-title {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.2px;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+  }
+
+  .story-body {
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+
+  .story-context {
+    font-size: 12px;
+    font-style: italic;
+    color: var(--text-tertiary);
+    line-height: 1.45;
+    margin-bottom: 6px;
+  }
+
+  .story-expand-btn {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 4px 0;
+    transition: color 200ms ease;
+    border: none;
+    background: none;
+    font-family: var(--font-sans);
+  }
+
+  .story-expand-btn:hover {
+    color: var(--text-primary);
+  }
+
+  .story-detail {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 350ms ease;
+  }
+
+  .story-detail.expanded {
+    max-height: 500px;
+  }
+
+  .story-detail-inner {
+    padding: 12px 14px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    margin-top: 8px;
+  }
+
+  /* ── Reading Cards ── */
+  .reading-section {
+    margin-top: 32px;
+  }
+
+  .reading-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .reading-card {
+    padding: 14px 16px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    transition: background 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+    cursor: default;
+  }
+
+  .reading-card:hover {
+    background: var(--bg-hover);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+  }
+
+  .reading-card--high {
+    border-left: 3px solid var(--text-primary);
+    padding-left: 14px;
+  }
+
+  .reading-card-source {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    margin-bottom: 4px;
+  }
+
+  .reading-card-title {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+    letter-spacing: -0.1px;
+  }
+
+  .reading-card-preview {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+  }
+
+  .reading-card-relevance {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+
+  .reading-card-relevance--high {
+    color: var(--text-primary);
+  }
+
+  .reading-card-relevance--medium {
+    color: var(--text-tertiary);
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    min-width: 0;
+  }
+
+  .sidebar-section {
+    margin-bottom: 28px;
+  }
+
+  .sidebar-section:last-child {
+    margin-bottom: 0;
+  }
+
+  .sidebar-header {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--text-primary);
+    margin-bottom: 12px;
+  }
+
+  /* Logistics Checklist */
+  .checklist {
+    list-style: none;
+  }
+
+  .checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    position: relative;
+    cursor: default;
+  }
+
+  .checklist-item:last-child {
+    border-bottom: none;
+  }
+
+  .checklist-icon {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    margin-top: 1px;
+  }
+
+  .checklist-icon--done {
+    color: var(--text-secondary);
+  }
+
+  .checklist-icon--pending {
+    color: var(--text-tertiary);
+  }
+
+  .checklist-text strong {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  /* Tooltip */
+  .has-tooltip {
+    position: relative;
+  }
+
+  .tooltip {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 6px);
+    background: var(--badge-bg);
+    color: var(--badge-text);
+    font-size: 11px;
+    line-height: 1.4;
+    padding: 8px 10px;
+    border-radius: var(--radius-md);
+    white-space: normal;
+    width: 220px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 200ms ease, visibility 200ms ease;
+    pointer-events: none;
+    z-index: 10;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+
+  .tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 16px;
+    border: 5px solid transparent;
+    border-top-color: var(--badge-bg);
+  }
+
+  .has-tooltip:hover .tooltip {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  /* Upcoming List */
+  .upcoming-list {
+    list-style: none;
+  }
+
+  .upcoming-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .upcoming-item:last-child {
+    border-bottom: none;
+  }
+
+  .upcoming-date {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--text-primary);
+    min-width: 48px;
+    padding-top: 1px;
+  }
+
+  .upcoming-text {
+    color: var(--text-secondary);
+  }
+
+  /* Subscription Context */
+  .sub-context-list {
+    list-style: none;
+  }
+
+  .sub-context-item {
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+  }
+
+  .sub-context-item:last-child {
+    border-bottom: none;
+  }
+
+  .sub-context-item strong {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .sub-context-item .sub-savings {
+    color: var(--text-tertiary);
+    font-size: 11.5px;
+  }
+
+  /* ── Classifieds (Below the Fold) ── */
+  .classifieds {
+    margin-top: 36px;
+    padding-top: 28px;
+    border-top: 2px solid var(--text-primary);
+  }
+
+  .classifieds-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .classifieds-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  .classifieds-toggle {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border: none;
+    background: none;
+    font-family: var(--font-sans);
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    transition: background 200ms ease, color 200ms ease;
+  }
+
+  .classifieds-toggle:hover {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+  }
+
+  .classifieds-body {
+    column-count: 3;
+    column-gap: 28px;
+    column-rule: 1px solid var(--border-light);
+  }
+
+  .classified-category {
+    break-inside: avoid;
+    margin-bottom: 16px;
+    display: inline-block;
+    width: 100%;
+  }
+
+  .classified-category-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+    line-height: 1.4;
+  }
+
+  .classified-count {
+    font-weight: 400;
+    color: var(--text-tertiary);
+    font-size: 12px;
+  }
+
+  .classified-senders {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    line-height: 1.5;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 300ms ease, opacity 300ms ease;
+    opacity: 0;
+  }
+
+  .classified-senders.visible {
+    max-height: 80px;
+    opacity: 1;
+  }
+
+  /* ── Footer ── */
+  .page-footer {
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-medium);
+    text-align: center;
+  }
+
+  .page-footer p {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    letter-spacing: 0.3px;
+    line-height: 1.6;
+  }
+
+  /* ── Responsive: Tablet ── */
+  @media (max-width: 720px) {
+    .page-inner {
+      padding: 0 20px 40px;
+    }
+    .masthead {
+      padding: 0 20px;
+    }
+    .headlines-grid {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    .headline-primary {
+      padding-right: 0;
+      border-right: none;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .body-grid {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+    .sidebar {
+      border-top: 2px solid var(--text-primary);
+      padding-top: 24px;
+    }
+    .reading-grid {
+      grid-template-columns: 1fr;
+    }
+    .classifieds-body {
+      column-count: 2;
+    }
+    .sticky-nav-inner {
+      padding: 0 16px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .sticky-nav-inner::-webkit-scrollbar {
+      display: none;
+    }
+    .sticky-nav-brand {
+      margin-right: 16px;
+    }
+    .sticky-nav a {
+      padding: 12px 10px;
+      font-size: 11px;
+    }
+
+    /* Tooltips → tap to reveal on touch */
+    .tooltip {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      bottom: 16px;
+      top: auto;
+      width: auto;
+      z-index: 200;
+      border-radius: var(--radius-lg);
+      font-size: 13px;
+      padding: 14px 16px;
+    }
+    .tooltip::after {
+      display: none;
+    }
+  }
+
+  /* ── Responsive: Mobile ── */
+  @media (max-width: 480px) {
+    body {
+      font-size: 14px;
+    }
+
+    .page {
+      box-shadow: none;
+    }
+
+    .page-inner {
+      padding: 0 16px 32px;
+    }
+
+    .masthead {
+      padding: 0 16px;
+      border-top-width: 2px;
+    }
+
+    .masthead-inner {
+      padding: 16px 0 12px;
+    }
+
+    .masthead-title {
+      font-size: 26px;
+      letter-spacing: -1px;
+    }
+
+    .masthead-date {
+      font-size: 10px;
+      letter-spacing: 2px;
+    }
+
+    .masthead-meta {
+      font-size: 11px;
+    }
+
+    /* Headlines mobile */
+    .headlines {
+      padding-top: 20px;
+      padding-bottom: 20px;
+    }
+
+    .headline-primary .headline-title {
+      font-size: 21px;
+      letter-spacing: -0.4px;
+    }
+
+    .headline-deck {
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .headline-context {
+      font-size: 12px;
+    }
+
+    .kicker {
+      font-size: 9px;
+      letter-spacing: 1.5px;
+    }
+
+    .headline-secondary .headline-title {
+      font-size: 16px;
+    }
+
+    .headline-secondary .headline-deck {
+      font-size: 12.5px;
+    }
+
+    .headline-expand-btn,
+    .story-expand-btn {
+      font-size: 13px;
+      padding: 8px 0;
+      /* Larger touch target */
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Section headers */
+    .section-header {
+      margin-bottom: 14px;
+    }
+
+    .section-header-label {
+      font-size: 10px;
+      letter-spacing: 1.5px;
+    }
+
+    /* Stories */
+    .story {
+      padding-bottom: 18px;
+      margin-bottom: 18px;
+    }
+
+    .story-title {
+      font-size: 16px;
+    }
+
+    .story-body {
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+
+    .story-context {
+      font-size: 11.5px;
+    }
+
+    .story-detail-inner {
+      font-size: 12.5px;
+      padding: 10px 12px;
+    }
+
+    .headline-detail-inner {
+      font-size: 12.5px;
+      padding: 10px 12px;
+    }
+
+    /* Reading cards — horizontal scroll on mobile */
+    .reading-grid {
+      display: flex;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      gap: 12px;
+      padding-bottom: 8px;
+      margin: 0 -16px;
+      padding-left: 16px;
+      padding-right: 16px;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+
+    .reading-grid::-webkit-scrollbar {
+      display: none;
+    }
+
+    .reading-card {
+      min-width: 240px;
+      max-width: 280px;
+      flex-shrink: 0;
+      scroll-snap-align: start;
+    }
+
+    .reading-card-source {
+      font-size: 9.5px;
+    }
+
+    .reading-card-title {
+      font-size: 13.5px;
+    }
+
+    .reading-card-preview {
+      font-size: 12px;
+    }
+
+    .reading-card-relevance {
+      font-size: 9px;
+    }
+
+    /* Sidebar mobile layout */
+    .sidebar {
+      border-top: 2px solid var(--text-primary);
+      padding-top: 20px;
+    }
+
+    .sidebar-section {
+      margin-bottom: 22px;
+    }
+
+    .sidebar-header {
+      font-size: 9px;
+      letter-spacing: 1.5px;
+    }
+
+    .checklist-item {
+      padding: 10px 0;
+      font-size: 13px;
+      /* Touch-friendly spacing */
+      min-height: 44px;
+      align-items: center;
+    }
+
+    .checklist-icon {
+      width: 22px;
+      height: 22px;
+      font-size: 13px;
+    }
+
+    .upcoming-item {
+      padding: 10px 0;
+      font-size: 13px;
+      min-height: 44px;
+      align-items: center;
+    }
+
+    .upcoming-date {
+      font-size: 10px;
+      min-width: 44px;
+    }
+
+    .sub-context-item {
+      padding: 9px 0;
+      font-size: 12.5px;
+    }
+
+    /* Classifieds */
+    .classifieds {
+      margin-top: 24px;
+      padding-top: 20px;
+    }
+
+    .classifieds-body {
+      column-count: 1;
+    }
+
+    .classifieds-label {
+      font-size: 10px;
+      letter-spacing: 1.5px;
+    }
+
+    .classifieds-toggle {
+      font-size: 11px;
+      padding: 8px 12px;
+      min-height: 36px;
+    }
+
+    .classified-category-name {
+      font-size: 12.5px;
+    }
+
+    .classified-senders {
+      font-size: 11.5px;
+    }
+
+    /* Footer */
+    .page-footer {
+      margin-top: 28px;
+    }
+
+    .page-footer p {
+      font-size: 10px;
+    }
+
+    /* Sticky nav — compact on mobile */
+    .sticky-nav-brand {
+      font-size: 12px;
+      margin-right: 12px;
+    }
+
+    .sticky-nav a {
+      font-size: 10px;
+      padding: 12px 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .sticky-nav-inner {
+      height: 40px;
+      padding: 0 12px;
+    }
+
+    .sticky-nav {
+      top: -40px;
+    }
+  }
+
+  /* ── Responsive: Small phones ── */
+  @media (max-width: 360px) {
+    .masthead-title {
+      font-size: 22px;
+    }
+
+    .headline-primary .headline-title {
+      font-size: 19px;
+    }
+
+    .page-inner {
+      padding: 0 12px 28px;
+    }
+
+    .masthead {
+      padding: 0 12px;
+    }
+
+    .reading-card {
+      min-width: 200px;
+    }
+  }
+
+  /* ── Touch & interaction enhancements ── */
+  @media (hover: none) and (pointer: coarse) {
+    /* Tap targets meet 44px minimum */
+    .headline-expand-btn,
+    .story-expand-btn,
+    .classifieds-toggle {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    /* Remove hover-dependent styles on touch */
+    .reading-card:hover {
+      transform: none;
+      box-shadow: none;
+    }
+
+    .reading-card:active {
+      background: var(--bg-hover);
+    }
+
+    /* Make checklist items tappable */
+    .checklist-item {
+      cursor: pointer;
+    }
+
+    .checklist-item:active {
+      background: var(--bg-hover);
+      border-radius: var(--radius-sm);
+    }
+
+    /* Upcoming items tappable */
+    .upcoming-item {
+      cursor: pointer;
+    }
+
+    .upcoming-item:active {
+      background: var(--bg-hover);
+      border-radius: var(--radius-sm);
+    }
+  }
+
+  /* ── Safe area insets for notched phones ── */
+  @supports (padding: env(safe-area-inset-bottom)) {
+    .page-footer {
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+
+    .sticky-nav-inner {
+      padding-left: calc(16px + env(safe-area-inset-left));
+      padding-right: calc(16px + env(safe-area-inset-right));
+    }
+
+    @media (max-width: 480px) {
+      .page-inner {
+        padding-left: calc(16px + env(safe-area-inset-left));
+        padding-right: calc(16px + env(safe-area-inset-right));
+      }
+      .masthead {
+        padding-left: calc(16px + env(safe-area-inset-left));
+        padding-right: calc(16px + env(safe-area-inset-right));
+      }
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- Sticky Navigation -->
+<nav class="sticky-nav" id="stickyNav">
+  <div class="sticky-nav-inner">
+    <span class="sticky-nav-brand">The Daily Brief</span>
+    <a href="#headlines" data-nav>Headlines</a>
+    <a href="#family" data-nav>Family</a>
+    <a href="#reading" data-nav>Reading</a>
+    <a href="#logistics" data-nav>Logistics</a>
+    <a href="#archived" data-nav>Archived</a>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- Masthead -->
+  <header class="masthead">
+    <div class="masthead-inner">
+      <h1 class="masthead-title">The Daily Brief</h1>
+      <div class="masthead-date">Tuesday, February 3, 2026</div>
+      <div class="masthead-meta"><strong>100</strong> emails processed &middot; <strong>6</strong> require attention</div>
+    </div>
+  </header>
+
+  <div class="page-inner">
+
+    <!-- ════════════════════════════════════════════ -->
+    <!-- HEADLINES — Above the Fold                   -->
+    <!-- ════════════════════════════════════════════ -->
+    <section class="headlines" id="headlines">
+      <div class="headlines-grid">
+
+        <!-- Primary Headline -->
+        <article class="headline-primary">
+          <div class="kicker kicker--action">Action Required</div>
+          <h2 class="headline-title">Anne Needs Your Input on Summer Camp Logistics</h2>
+          <p class="headline-deck">Co-parenting coordination on Trello "Kids Stuff" board&thinsp;&mdash;&thinsp;pickup and dropoff schedule for Camp Gallahue Session 2 needs to be finalized.</p>
+          <div class="headline-meta">via Trello &middot; 9:45 AM</div>
+          <div class="headline-context">Co-parent Anne. Shared custody. Jennie registered for Camp Gallahue June 15&ndash;26. Your reply style is typically brief and task-focused.</div>
+          <button class="headline-expand-btn" onclick="toggleDetail(this)">Details &#8250;</button>
+          <div class="headline-detail">
+            <div class="headline-detail-inner">
+              <p><strong>What Anne needs:</strong> Confirm which days you handle pickup (M/W/F or T/Th) and whether Jennie can stay for extended day on Fridays.</p>
+              <p><strong>Open items on the Trello card:</strong> Transportation plan, emergency contact update for camp forms, sunscreen/medication authorization signatures.</p>
+              <p><strong>Suggested reply:</strong> "I can do M/W/F pickup. Extended day Friday works. I'll sign the forms this weekend."</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Secondary Headlines -->
+        <div class="headline-secondary-stack">
+
+          <article class="headline-secondary">
+            <div class="kicker kicker--completed">Completed</div>
+            <h3 class="headline-title">Piper's Pediatrician Visit: All Clear</h3>
+            <p class="headline-deck">10:30 AM at Guardian Pediatrics with Dr. McKeever. Standard well-check completed.</p>
+            <div class="headline-context">Daughter Piper (~12 months). Active concern: sleep issues.</div>
+          </article>
+
+          <article class="headline-secondary">
+            <div class="kicker kicker--confirmed">Confirmed</div>
+            <h3 class="headline-title">Girl Scout Summer Camp Registration</h3>
+            <p class="headline-deck">Camp Gallahue, Session 2: June 15&ndash;26. Balance $550 due May 1.</p>
+            <div class="headline-context">Daughter Jennie (8, 3rd grade). Feeds into summer planning with co-parent.</div>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════ -->
+    <!-- TWO-COLUMN BODY                              -->
+    <!-- ════════════════════════════════════════════ -->
+    <div class="body-grid">
+
+      <!-- ── Main Column ── -->
+      <div class="main-column">
+
+        <!-- Family Report -->
+        <section id="family">
+          <div class="section-header">
+            <span class="section-header-label">Family Report</span>
+          </div>
+
+          <article class="story">
+            <h3 class="story-title">Piper's Day at Pathfinders</h3>
+            <p class="story-body">6 hours 47 minutes at Lilly Family Center. Two naps totaling 1h 29m. Ate well at breakfast and morning snack. Diapers: 2 wet. Supplies needed&thinsp;&mdash;&thinsp;check report for specifics.</p>
+            <p class="story-context">Sleep data relevant to active sleep consulting research.</p>
+            <button class="story-expand-btn" onclick="toggleStoryDetail(this)">Full report &#8250;</button>
+            <div class="story-detail">
+              <div class="story-detail-inner">
+                <p><strong>Nap 1:</strong> 9:45 AM &ndash; 10:32 AM (47 min) &mdash; settled quickly, woke on own.</p>
+                <p><strong>Nap 2:</strong> 1:15 PM &ndash; 1:57 PM (42 min) &mdash; fussed briefly, fell asleep within 5 min.</p>
+                <p><strong>Meals:</strong> Breakfast: oatmeal + banana (ate all). AM snack: crackers + cheese (ate most). Lunch: pasta + peas (ate some). PM snack: yogurt (ate all).</p>
+                <p><strong>Activities:</strong> Tummy time, sensory play with water table, outdoor stroller walk.</p>
+                <p><strong>Supplies needed:</strong> Diapers (size 4), backup outfit, more labeled bottles.</p>
+              </div>
+            </div>
+          </article>
+
+          <article class="story">
+            <h3 class="story-title">Brownie Troop 3728 Recap</h3>
+            <p class="story-body">Makeup meeting at CFI School 27. Fair Play badge discussion completed. Cookie booth sales begin Feb 15&thinsp;&mdash;&thinsp;each girl needs 2 booth shifts.</p>
+            <p class="story-context">Jennie's troop. Leader: Christie Davis. Cookie season Jan&ndash;Mar.</p>
+          </article>
+
+          <article class="story">
+            <h3 class="story-title">Theo's Class Update</h3>
+            <p class="story-body">1 new Seesaw post in Theo's journal. ManageBac message from teacher Claudia Rodriguez&thinsp;&mdash;&thinsp;outdoor activities this week, weather-appropriate clothing needed. Conference sign-ups open next week.</p>
+            <p class="story-context">Theo (6, kindergarten at ISI). Amazon waterproof gear order arriving Feb 5&ndash;6 may address clothing need.</p>
+          </article>
+        </section>
+
+        <!-- Worth Reading -->
+        <section class="reading-section" id="reading">
+          <div class="section-header">
+            <span class="section-header-label">Worth Reading</span>
+          </div>
+
+          <div class="reading-grid">
+
+            <div class="reading-card reading-card--high">
+              <div class="reading-card-source">Every</div>
+              <div class="reading-card-title">We Trained AI on a Board Game</div>
+              <div class="reading-card-preview">AI training via game mechanics&thinsp;&mdash;&thinsp;emergent strategy and learning loops.</div>
+              <div class="reading-card-relevance reading-card-relevance--high">High relevance</div>
+            </div>
+
+            <div class="reading-card reading-card--high">
+              <div class="reading-card-source">Lenny's Newsletter</div>
+              <div class="reading-card-title">How to Build AI Product Sense</div>
+              <div class="reading-card-preview">Frameworks for AI PMs navigating ambiguity and user research.</div>
+              <div class="reading-card-relevance reading-card-relevance--high">High relevance</div>
+            </div>
+
+            <div class="reading-card reading-card--high">
+              <div class="reading-card-source">Life With Machines</div>
+              <div class="reading-card-title">Seeing Is No Longer Believing</div>
+              <div class="reading-card-preview">AI-generated media and the erosion of visual trust.</div>
+              <div class="reading-card-relevance reading-card-relevance--high">High relevance</div>
+            </div>
+
+            <div class="reading-card">
+              <div class="reading-card-source">Platformer</div>
+              <div class="reading-card-title">How a New AI Tool Fixed My Spotify Problem</div>
+              <div class="reading-card-preview">Casey Newton reviews a consumer AI utility for music.</div>
+              <div class="reading-card-relevance reading-card-relevance--medium">Medium relevance</div>
+            </div>
+
+            <div class="reading-card">
+              <div class="reading-card-source">a16z</div>
+              <div class="reading-card-title">Investing in Phylo</div>
+              <div class="reading-card-preview">VC thesis on computational biology and frontier science.</div>
+              <div class="reading-card-relevance reading-card-relevance--medium">Medium relevance</div>
+            </div>
+
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ── Sidebar ── -->
+      <aside class="sidebar" id="logistics">
+
+        <!-- Logistics -->
+        <div class="sidebar-section">
+          <div class="sidebar-header">Logistics</div>
+          <ul class="checklist">
+            <li class="checklist-item has-tooltip">
+              <span class="checklist-icon checklist-icon--done">&#10003;</span>
+              <span class="checklist-text"><strong>Instacart:</strong> Meijer order delivered (23 items, $127)</span>
+              <div class="tooltip">Meijer grocery delivery via Instacart+. 23 items including produce, dairy, and household supplies. Delivered at 11:42 AM. Savings from membership: $5.99 delivery fee waived.</div>
+            </li>
+            <li class="checklist-item has-tooltip">
+              <span class="checklist-icon checklist-icon--done">&#10003;</span>
+              <span class="checklist-text"><strong>DoorDash:</strong> Papa Johns (Eric) delivered</span>
+              <div class="tooltip">Papa Johns pizza order placed by Eric. Delivered via DashPass at 12:15 PM. DashPass saved $3.99 on delivery fee.</div>
+            </li>
+            <li class="checklist-item has-tooltip">
+              <span class="checklist-icon checklist-icon--done">&#10003;</span>
+              <span class="checklist-text"><strong>DoorDash:</strong> Flower Child (Jason) delivered</span>
+              <div class="tooltip">Flower Child lunch order placed by Jason. Delivered via DashPass at 12:48 PM. DashPass saved $5.99 on delivery fee.</div>
+            </li>
+            <li class="checklist-item has-tooltip">
+              <span class="checklist-icon checklist-icon--pending">&rarr;</span>
+              <span class="checklist-text"><strong>Amazon:</strong> Kids waterproof gear shipping (Feb 5&ndash;6)</span>
+              <div class="tooltip">Amazon order #114-2837465. Includes kids rain jacket (size 6), waterproof pants, and rain boots. Tracking shows package in transit from Indianapolis fulfillment center. Relevant to Theo's outdoor activities at ISI this week.</div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Upcoming -->
+        <div class="sidebar-section">
+          <div class="sidebar-header">Upcoming</div>
+          <ul class="upcoming-list">
+            <li class="upcoming-item has-tooltip">
+              <span class="upcoming-date">Feb 15</span>
+              <span class="upcoming-text">Cookie booth sales begin (Troop 3728)</span>
+              <div class="tooltip">Girl Scout cookie booth sales for Brownie Troop 3728. Jennie needs to complete 2 booth shifts during the selling period. Coordinate schedule with troop leader Christie Davis.</div>
+            </li>
+            <li class="upcoming-item has-tooltip">
+              <span class="upcoming-date">Mar 15</span>
+              <span class="upcoming-text">The Moth SF StorySlam &middot; 4 tickets (Matt, Chris, Kortni, Pat)</span>
+              <div class="tooltip">The Moth StorySlam event in San Francisco. 4 tickets reserved for Matt, Chris, Kortni, and Pat. Check venue and time details closer to date.</div>
+            </li>
+            <li class="upcoming-item has-tooltip">
+              <span class="upcoming-date">May 1</span>
+              <span class="upcoming-text">Camp Gallahue balance due ($550)</span>
+              <div class="tooltip">Remaining balance for Camp Gallahue Session 2 (June 15-26) for Jennie. Initial deposit already paid. Coordinate with co-parent Anne on payment split.</div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Subscription Context -->
+        <div class="sidebar-section">
+          <div class="sidebar-header">Subscription Context</div>
+          <ul class="sub-context-list">
+            <li class="sub-context-item">
+              <strong>DashPass</strong> &middot; $96/yr<br>
+              <span class="sub-savings">2 orders today &middot; saved $9.98</span>
+            </li>
+            <li class="sub-context-item">
+              <strong>Instacart+</strong> &middot; $99/yr<br>
+              <span class="sub-savings">1 order today</span>
+            </li>
+          </ul>
+        </div>
+
+      </aside>
+
+    </div>
+
+    <!-- ════════════════════════════════════════════ -->
+    <!-- CLASSIFIEDS — Below the Fold                 -->
+    <!-- ════════════════════════════════════════════ -->
+    <section class="classifieds" id="archived">
+      <div class="classifieds-header">
+        <span class="classifieds-label">Auto-Archived &middot; 72 Emails</span>
+        <button class="classifieds-toggle" id="classifiedsToggle" onclick="toggleClassifieds()">Show all</button>
+      </div>
+
+      <div class="classifieds-body">
+
+        <div class="classified-category">
+          <div class="classified-category-name">Political / Advocacy <span class="classified-count">(8)</span></div>
+          <div class="classified-senders" data-classified>TurnoutPAC, ActBlue, MoveOn, Indivisible, EDF Action, Sierra Club, ACLU, Planned Parenthood</div>
+        </div>
+
+        <div class="classified-category">
+          <div class="classified-category-name">Retail Promos <span class="classified-count">(24)</span></div>
+          <div class="classified-senders" data-classified>Old Navy, H&amp;M, Birkenstock, Jerry's Artarama, Blick Art Materials, Target, Costco, REI, Athleta, Gap, Nordstrom Rack, Wayfair&hellip;</div>
+        </div>
+
+        <div class="classified-category">
+          <div class="classified-category-name">Streaming <span class="classified-count">(6)</span></div>
+          <div class="classified-senders" data-classified>Fubo, Paramount+, Peacock, Disney+, Hulu, Apple TV+</div>
+        </div>
+
+        <div class="classified-category">
+          <div class="classified-category-name">Low-engagement Newsletters <span class="classified-count">(18)</span></div>
+          <div class="classified-senders" data-classified>Morning Brew, The Hustle, Product Hunt, TLDR, Finimize, Axios AM, The Skimm, Quartz Daily, Dense Discovery&hellip;</div>
+        </div>
+
+        <div class="classified-category">
+          <div class="classified-category-name">Course Pitches <span class="classified-count">(8)</span></div>
+          <div class="classified-senders" data-classified>Maven, Reforge, Udemy, Coursera, MasterClass, Skillshare, LinkedIn Learning, edX</div>
+        </div>
+
+        <div class="classified-category">
+          <div class="classified-category-name">App Notifications <span class="classified-count">(8)</span></div>
+          <div class="classified-senders" data-classified>LinkedIn, Twitter/X, Facebook, Instagram, Nextdoor, Reddit, Pinterest, Threads</div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="page-footer">
+      <p>Compiled automatically from 100 messages &middot; Feb 3, 2026 &middot; Prototype 4: Morning Brief</p>
+    </footer>
+
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ── Sticky Navigation ──
+  const stickyNav = document.getElementById('stickyNav');
+  const masthead = document.querySelector('.masthead');
+  let mastheadBottom = 0;
+
+  function updateMastheadBottom() {
+    const rect = masthead.getBoundingClientRect();
+    mastheadBottom = rect.bottom + window.scrollY;
+  }
+
+  updateMastheadBottom();
+  window.addEventListener('resize', updateMastheadBottom);
+
+  // Track sections for active state
+  const navLinks = document.querySelectorAll('[data-nav]');
+  const sectionIds = Array.from(navLinks).map(function(link) {
+    return link.getAttribute('href').slice(1);
+  });
+
+  function updateStickyNav() {
+    const scrollY = window.scrollY;
+
+    // Show/hide sticky nav
+    if (scrollY > mastheadBottom) {
+      stickyNav.classList.add('visible');
+    } else {
+      stickyNav.classList.remove('visible');
+    }
+
+    // Update active link
+    let activeId = sectionIds[0];
+    for (var i = 0; i < sectionIds.length; i++) {
+      var section = document.getElementById(sectionIds[i]);
+      if (section) {
+        var rect = section.getBoundingClientRect();
+        if (rect.top <= 80) {
+          activeId = sectionIds[i];
+        }
+      }
+    }
+
+    navLinks.forEach(function(link) {
+      if (link.getAttribute('href') === '#' + activeId) {
+        link.classList.add('active');
+      } else {
+        link.classList.remove('active');
+      }
+    });
+  }
+
+  window.addEventListener('scroll', updateStickyNav, { passive: true });
+  updateStickyNav();
+
+  // Smooth scroll for nav links
+  navLinks.forEach(function(link) {
+    link.addEventListener('click', function(e) {
+      e.preventDefault();
+      var target = document.querySelector(this.getAttribute('href'));
+      if (target) {
+        var navHeight = window.innerWidth <= 480 ? 48 : 56;
+        var top = target.getBoundingClientRect().top + window.scrollY - navHeight;
+        window.scrollTo({ top: top, behavior: 'smooth' });
+      }
+    });
+  });
+
+  // ── Touch-friendly tooltips ──
+  var isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+  if (isTouchDevice) {
+    var activeTooltip = null;
+    var tooltipOverlay = null;
+
+    // Create overlay for dismissing tooltips
+    tooltipOverlay = document.createElement('div');
+    tooltipOverlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:199;display:none;';
+    document.body.appendChild(tooltipOverlay);
+
+    tooltipOverlay.addEventListener('click', function() {
+      dismissTooltip();
+    });
+
+    function dismissTooltip() {
+      if (activeTooltip) {
+        activeTooltip.style.opacity = '0';
+        activeTooltip.style.visibility = 'hidden';
+        activeTooltip = null;
+      }
+      tooltipOverlay.style.display = 'none';
+    }
+
+    document.querySelectorAll('.has-tooltip').forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var tooltip = el.querySelector('.tooltip');
+        if (!tooltip) return;
+
+        if (activeTooltip === tooltip) {
+          dismissTooltip();
+          return;
+        }
+
+        dismissTooltip();
+        activeTooltip = tooltip;
+        tooltip.style.opacity = '1';
+        tooltip.style.visibility = 'visible';
+        tooltipOverlay.style.display = 'block';
+      });
+    });
+  }
+
+  // ── Headline Detail Expand ──
+  window.toggleDetail = function(btn) {
+    var detail = btn.nextElementSibling;
+    if (detail.classList.contains('expanded')) {
+      detail.classList.remove('expanded');
+      btn.textContent = 'Details \u203A';
+    } else {
+      detail.classList.add('expanded');
+      btn.textContent = 'Collapse \u2039';
+    }
+  };
+
+  // ── Story Detail Expand ──
+  window.toggleStoryDetail = function(btn) {
+    var detail = btn.nextElementSibling;
+    if (detail.classList.contains('expanded')) {
+      detail.classList.remove('expanded');
+      btn.textContent = 'Full report \u203A';
+    } else {
+      detail.classList.add('expanded');
+      btn.textContent = 'Collapse \u2039';
+    }
+  };
+
+  // ── Classifieds Toggle ──
+  var classifiedsExpanded = false;
+
+  window.toggleClassifieds = function() {
+    classifiedsExpanded = !classifiedsExpanded;
+    var senders = document.querySelectorAll('[data-classified]');
+    var toggleBtn = document.getElementById('classifiedsToggle');
+
+    senders.forEach(function(el) {
+      if (classifiedsExpanded) {
+        el.classList.add('visible');
+      } else {
+        el.classList.remove('visible');
+      }
+    });
+
+    toggleBtn.textContent = classifiedsExpanded ? 'Collapse' : 'Show all';
+  };
+
+})();
+</script>
+
+</body>
+</html>
